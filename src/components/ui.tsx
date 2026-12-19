@@ -92,6 +92,7 @@ export function Segmented<T extends string>({
   label,
   size = 'md',
   wrap = false,
+  tight = false,
 }: {
   value: T
   options: { value: T; label: ReactNode }[]
@@ -100,6 +101,8 @@ export function Segmented<T extends string>({
   size?: 'md' | 'lg'
   /** Large only: three to a row on phones, so no option is hidden off the edge; one row from tablet width up. */
   wrap?: boolean
+  /** Large only: smaller words on phones, for four options with a long one among them. */
+  tight?: boolean
 }) {
   const lg = size === 'lg'
   return (
@@ -115,7 +118,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`rounded-xl font-semibold transition-colors ${lg ? 'min-h-12 px-2 text-[15px]' : 'px-3.5 py-2 text-sm'} ${value === o.value ? 'bg-pink-500 text-white shadow' : 'text-muted hover:text-ink'}`}
+          className={`rounded-xl font-semibold transition-colors ${lg ? `min-h-12 ${tight ? 'px-0.5 text-[13px] sm:px-2 sm:text-[15px]' : 'px-2 text-[15px]'}` : 'px-3.5 py-2 text-sm'} ${value === o.value ? 'bg-pink-500 text-white shadow' : 'text-muted hover:text-ink'}`}
         >
           {o.label}
         </button>

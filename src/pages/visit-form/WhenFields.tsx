@@ -2,6 +2,7 @@ import { Moon, Sun } from 'lucide-react'
 import type { TimeOfDay } from '../../lib/types'
 import { Field, Segmented } from '../../components/ui'
 import { formatDate, todayISO } from '../../lib/format'
+import { isPlace, outingKind } from '../../lib/outings'
 import { chooseWhen, type FormErrors, type FormState, type When } from './form'
 import { Err } from './controls'
 
@@ -23,9 +24,11 @@ export function WhenFields({
 }) {
   const seen = f.status === 'seen'
   const booked = f.status === 'booked'
+  const outing = outingKind(f.category)
 
+  // Galleries and museums don't close their doors for good, so only shows and exhibitions ask for a closing date.
   if (f.status === 'wishlist')
-    return (
+    return isPlace(f.category) ? null : (
       <Field label="Closing date" htmlFor="f-closingDate" hint="Optional: you’ll get a nudge two weeks before it closes">
         <input
           id="f-closingDate"
@@ -52,12 +55,13 @@ export function WhenFields({
         {seen && (
           <Segmented<When>
             size="lg"
+            tight
             label="How precise"
             value={f.when}
             onChange={(w) => update((s) => chooseWhen(s, w))}
             options={[
-              { value: 'tonight', label: 'Tonight' },
-              { value: 'lastnight', label: 'Last night' },
+              { value: 'tonight', label: outing ? 'Today' : 'Tonight' },
+              { value: 'lastnight', label: outing ? 'Yesterday' : 'Last night' },
               { value: 'date', label: 'Pick date' },
               { value: 'year', label: 'Just the year' },
             ]}
@@ -86,36 +90,38 @@ export function WhenFields({
         )}
         {(errors.date || errors.year) && <Err>{(errors.date ?? errors.year)!}</Err>}
       </div>
-      <div>
-        <p className="mb-1.5 text-sm font-semibold">Performance</p>
-        <Segmented<'' | TimeOfDay>
-          size="lg"
-          label="Performance time"
-          value={f.time ?? ''}
-          onChange={(v) => set('time', v || null)}
-          options={[
-            {
-              value: 'matinee',
-              label: (
-                <span className="inline-flex items-center gap-1.5">
-                  <Sun className="h-4 w-4" />
-                  Matinee
-                </span>
-              ),
-            },
-            {
-              value: 'evening',
-              label: (
-                <span className="inline-flex items-center gap-1.5">
-                  <Moon className="h-4 w-4" />
-                  Evening
-                </span>
-              ),
-            },
-            { value: '', label: '–' },
-          ]}
-        />
-      </div>
+      {!outing && (
+        <div>
+          <p className="mb-1.5 text-sm font-semibold">Performance</p>
+          <Segmented<'' | TimeOfDay>
+            size="lg"
+            label="Performance time"
+            value={f.time ?? ''}
+            onChange={(v) => set('time', v || null)}
+            options={[
+              {
+                value: 'matinee',
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Sun className="h-4 w-4" />
+                    Matinee
+                  </span>
+                ),
+              },
+              {
+                value: 'evening',
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Moon className="h-4 w-4" />
+                    Evening
+                  </span>
+                ),
+              },
+              { value: '', label: '–' },
+            ]}
+          />
+        </div>
+      )}
     </div>
   )
 }

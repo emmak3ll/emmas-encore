@@ -19,6 +19,7 @@ import { parseDate } from './format'
 import { byFormat } from './insights'
 import { milestones } from './milestones'
 import { isSeen } from './kinds'
+import { isOuting, isShow } from './outings'
 
 /** A self-contained year summary. It is all a shared link carries: no raw diary data. */
 export interface Recap {
@@ -61,6 +62,8 @@ export interface Recap {
   milestones?: { t: string; e: string }[]
   /** Her goal for the year, if she set one. */
   goal?: number
+  /** Exhibitions, galleries and museums that year, which aren't in any of the other numbers. */
+  outings?: number
   /** True while the year is still going. */
   live?: boolean
 }
@@ -73,7 +76,8 @@ export interface RecapOptions {
 }
 
 export function buildRecap(all: Visit[], year: number, opts: RecapOptions, today = new Date()): Recap | null {
-  const vs = all.filter((v) => !v.deleted && isSeen(v) && v.year === year).sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
+  const thatYear = all.filter((v) => !v.deleted && isSeen(v) && v.year === year)
+  const vs = thatYear.filter(isShow).sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
   if (!vs.length) return null
   const s = summary(vs)
   const m = moneyStats(vs)
@@ -137,11 +141,12 @@ export function buildRecap(all: Visit[], year: number, opts: RecapOptions, today
     formats: byFormat(vs)
       .slice(0, 4)
       .map((x) => ({ f: x.name, n: x.count, avg: r1(x.avg) })),
-    milestones: milestones(all.filter((v) => !v.deleted && isSeen(v)))
+    milestones: milestones(all.filter((v) => !v.deleted && isSeen(v) && isShow(v)))
       .filter((m) => m.at && m.at.year === year)
       .slice(0, 8)
       .map((m) => ({ t: m.title, e: m.emoji })),
     goal: opts.goal,
+    outings: thatYear.filter(isOuting).length || undefined,
     live: today.getFullYear() === year,
   }
 }

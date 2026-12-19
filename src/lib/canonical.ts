@@ -1,5 +1,6 @@
 import type { Visit, VisitInput } from './types'
 import { LONDON_VENUES } from './venues'
+import { isPlace, LONDON_OUTINGS, OUTING_ALIASES, outingKind } from './outings'
 import builtIn from '../../data/show-catalogue.json'
 
 /**
@@ -103,7 +104,7 @@ function table(names: string[], aliases: Record<string, string>): Map<string, st
   return m
 }
 
-const VENUES = table(LONDON_VENUES, VENUE_ALIASES)
+const VENUES = table([...LONDON_VENUES, ...LONDON_OUTINGS.map((o) => o.name)], { ...VENUE_ALIASES, ...OUTING_ALIASES })
 const TITLES = table(
   (builtIn.shows as { title: string }[]).map((s) => s.title),
   TITLE_ALIASES,
@@ -138,10 +139,14 @@ const pick = (name: string, known: Map<string, string>, diary?: Map<string, stri
 export const canonicalVenue = (name: string, diary?: DiaryNames) => pick(name, VENUES, diary?.venues)
 export const canonicalTitle = (name: string, diary?: DiaryNames) => pick(name, TITLES, diary?.titles)
 
+/** A gallery or museum visit is named after its venue; an exhibition isn't matched to the shows ("Oliver" stays "Oliver"). */
+const titleFor = (title: string, category: string, diary?: DiaryNames) =>
+  isPlace(category) ? canonicalVenue(title, diary) : outingKind(category) ? title.trim() : canonicalTitle(title, diary)
+
 /** Apply canonical spellings to a show's title and venue (everything else untouched). */
-export function canonicalise<T extends Partial<Pick<VisitInput, 'title' | 'venue'>>>(v: T, diary?: DiaryNames): T {
+export function canonicalise<T extends Partial<Pick<VisitInput, 'title' | 'venue' | 'category'>>>(v: T, diary?: DiaryNames): T {
   const out = { ...v }
-  if (typeof v.title === 'string') out.title = canonicalTitle(v.title, diary)
+  if (typeof v.title === 'string') out.title = titleFor(v.title, v.category ?? '', diary)
   if (typeof v.venue === 'string') out.venue = canonicalVenue(v.venue, diary)
   return out
 }

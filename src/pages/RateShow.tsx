@@ -7,6 +7,7 @@ import { SubScorePicker } from '../components/SubScorePicker'
 import { useToast } from '../components/Toast'
 import { PosterHeader } from '../components/PosterHeader'
 import { whenLabel } from '../lib/when'
+import { isOuting } from '../lib/outings'
 import type { SubScores } from '../lib/types'
 
 /**
@@ -29,7 +30,7 @@ export function RateShow() {
   if (!v)
     return (
       <div className="py-20 text-center">
-        <p className="text-muted">That show isn’t here any more.</p>
+        <p className="text-muted">That isn’t here any more.</p>
         <Link to="/" className="btn-primary mt-6">
           Back to diary
         </Link>
@@ -71,7 +72,7 @@ export function RateShow() {
       {settings.posters !== false ? (
         <PosterHeader
           show={v}
-          kicker="Curtain down"
+          kicker={isOuting(v) ? 'Back home?' : 'Curtain down'}
           title={`How was ${v.title}?`}
           footer={[v.venue, whenLabel(v, { weekday: 'long', day: 'numeric', month: 'long' })].filter(Boolean).join('\u00a0·\u00a0')}
           action={close('bg-black/25 text-white ring-1 ring-white/30 backdrop-blur-sm')}
@@ -79,7 +80,9 @@ export function RateShow() {
       ) : (
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-pink-600 uppercase dark:text-pink-300">Curtain down</p>
+            <p className="text-xs font-semibold tracking-[0.18em] text-pink-600 uppercase dark:text-pink-300">
+              {isOuting(v) ? 'Back home?' : 'Curtain down'}
+            </p>
             <h1 className="font-display text-4xl leading-tight font-bold">How was {v.title}?</h1>
             <p className="mt-1 text-muted">
               {[v.venue, whenLabel(v, { weekday: 'long', day: 'numeric', month: 'long' })].filter(Boolean).join(' · ')}

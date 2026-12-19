@@ -2,11 +2,12 @@
  * Generated show posters: a playbill-style SVG for each show, drawn from its title, category and format.
  * The same show always gets the same poster (the design is picked from a hash of its name), so a poster
  * needs no storage and looks the same on every device. Well-known shows get their own drawing (showArt.ts)
- * in place of the generic motif for their category.
+ * in place of the generic motif for their category. Exhibitions, galleries and museums are drawn by outingArt.ts.
  */
 import { masksSvg, starPath } from './art'
 import { categoryColour } from './categories'
 import { normKey } from './format'
+import { outingArt } from './outingArt'
 import { showArt } from './showArt'
 
 export interface PosterInput {
@@ -264,7 +265,8 @@ function design(show: PosterInput, id: string) {
   const pal = palettes(categoryColour(show.category))[h % 5]
   const layout = LAYOUTS[(h >>> 3) % LAYOUTS.length]
   const uid = `${id}${h.toString(36)}`
-  const own = showArt(show.title)
+  // Exhibitions, galleries and museums always have a drawing of their own kind, and never a show's.
+  const own = outingArt(show.title, show.category, show.format) ?? showArt(show.title)
   const art = own
     ? own({ fill: pal.fill, accent: pal.accent, bg: pal.bg })
     : motifSvg(motifFor(show.category, show.format), uid + 'm', pal.fill, pal.accent, pal.bg)

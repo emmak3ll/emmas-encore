@@ -1,4 +1,5 @@
 import type { SubScoreKey, Visit } from './types'
+import { isPlace, OUTING_WORDS, outingKind } from './outings'
 
 /**
  * What can be recorded for each kind of show. Formats are a second level under the category;
@@ -10,14 +11,23 @@ export const FORMATS: Record<string, string[]> = {
   Music: ['Gig', 'Festival', 'Orchestral', 'Jazz', 'Secret gig'],
   Dance: ['Ballet', 'Contemporary', 'Tap', 'Ballroom'],
   Opera: ['Opera', 'Operetta'],
+  Exhibition: ['Art', 'Photography', 'Fashion', 'Design', 'History', 'Science', 'Immersive'],
+  Gallery: ['Art', 'Modern art', 'Photography', 'Sculpture'],
+  Museum: ['History', 'Natural history', 'Science', 'Design', 'Transport', 'Historic house'],
   Other: [],
 }
 
-export const formatsFor = (category: string) => FORMATS[category] ?? FORMATS.Other
+export const formatsFor = (category: string) => FORMATS[outingKind(category) ?? category] ?? FORMATS.Other
 
 export const ORIGINS = ['New writing', 'Revival', 'West End transfer', 'Broadway import', 'Fringe', 'Preview', 'Press night'] as const
 
 export const TICKET_SOURCES = ['Full price', 'Rush', 'Lottery', 'TodayTix', 'Day seat', 'Discount', 'Members', 'Comp', 'Resale'] as const
+
+/** How she got into an exhibition, gallery or museum. */
+export const OUTING_TICKETS = ['Free entry', 'Full price', 'Discount', 'Members', 'Art Pass', 'Comp'] as const
+export const FREE_ENTRY = 'Free entry'
+
+export const ticketsFor = (category: string): readonly string[] => (outingKind(category) ? OUTING_TICKETS : TICKET_SOURCES)
 
 export const SUB_SCORES: { key: SubScoreKey; label: string }[] = [
   { key: 'story', label: 'Story' },
@@ -28,15 +38,20 @@ export const SUB_SCORES: { key: SubScoreKey; label: string }[] = [
 
 /** Which sub-scores make sense for a category (comedy has no "music" or "staging" to speak of). */
 export function subScoresFor(category: string): typeof SUB_SCORES {
-  if (category === 'Comedy') return SUB_SCORES.filter((s) => s.key === 'story' || s.key === 'performances')
+  if (category === 'Comedy' || outingKind(category))
+    return SUB_SCORES.filter((s) => s.key === 'story' || s.key === (outingKind(category) ? 'staging' : 'performances'))
   if (category === 'Music') return SUB_SCORES.filter((s) => s.key !== 'story')
   return SUB_SCORES
 }
 
-export const subScoreLabel = (key: SubScoreKey, category: string) =>
-  category === 'Comedy' ? (key === 'story' ? 'Material' : 'Delivery') : SUB_SCORES.find((s) => s.key === key)!.label
+export const subScoreLabel = (key: SubScoreKey, category: string) => {
+  if (category === 'Comedy') return key === 'story' ? 'Material' : 'Delivery'
+  // Outings use the same two stored scores (and sheet columns) under names that suit them.
+  if (outingKind(category)) return key === 'story' ? (isPlace(category) ? 'Collection' : 'The works') : 'Display'
+  return SUB_SCORES.find((s) => s.key === key)!.label
+}
 
-type TextField = 'performer' | 'tour' | 'support' | 'cast' | 'setlist'
+type TextField = 'performer' | 'tour' | 'support' | 'cast' | 'setlist' | 'highlight'
 type Toggle = 'understudy' | 'wip' | 'recorded'
 
 export interface KindFields {
@@ -48,6 +63,15 @@ const RECORDED = { key: 'recorded', label: 'Screening', hint: 'NT Live, cinema o
 
 /** The extra fields shown in the form for each category. */
 export function fieldsFor(category: string): KindFields {
+  const outing = outingKind(category)
+  if (outing)
+    return {
+      text: [
+        ...(outing === 'Exhibition' ? [{ key: 'performer', label: 'Artist or subject', placeholder: 'e.g. Yayoi Kusama' } as const] : []),
+        { key: 'highlight', label: 'Favourite piece', placeholder: OUTING_WORDS[outing].highlight },
+      ],
+      toggles: [],
+    }
   switch (category) {
     case 'Theatre':
       return {

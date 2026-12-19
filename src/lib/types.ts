@@ -6,7 +6,7 @@ export type VisitStatus = 'seen' | 'booked' | 'wishlist'
 export type SubScoreKey = 'story' | 'music' | 'performances' | 'staging'
 export type SubScores = Partial<Record<SubScoreKey, number>>
 
-/** One trip to see a performance. Shows, venues and people are derived from visits. */
+/** One trip to a show, an exhibition, a gallery or a museum. Shows, venues and people are derived from visits. */
 export interface Visit {
   id: string
   title: string
@@ -45,13 +45,13 @@ export interface Visit {
   origin?: string[]
   /** Her own tags: "jukebox", "Shakespeare", "cried"… */
   tags?: string[]
-  /** How she got the ticket: Rush, Lottery, TodayTix, Day seat, Comp, Full price… */
+  /** How she got the ticket: Rush, Lottery, TodayTix, Day seat, Comp, Full price, Free entry… */
   ticketSource?: string
   /** Optional 1–10 (half points) scores for parts of the show; the overall rating stays the headline. */
   subScores?: SubScores
-  /** Running time in minutes (including interval). */
+  /** Running time in minutes (including interval), or how long she spent at a gallery or museum. */
   runtime?: number | null
-  /** Comedian, artist, band or company. */
+  /** Comedian, artist, band or company; for an exhibition, its artist, maker or subject. */
   performer?: string
   /** Comedy or music: tour or show name. */
   tour?: string
@@ -64,6 +64,8 @@ export interface Visit {
   setlist?: string
   /** NT Live, a cinema screening or a stream rather than live in the room. */
   recorded?: boolean
+  /** Exhibitions, galleries and museums: her favourite piece or room. */
+  highlight?: string
 }
 
 export type VisitInput = Omit<Visit, 'id' | 'createdAt' | 'updatedAt' | 'deleted'>

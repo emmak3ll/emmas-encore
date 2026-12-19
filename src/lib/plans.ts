@@ -1,5 +1,6 @@
 import type { Visit } from './types'
 import { daysUntil } from './format'
+import { isOuting } from './outings'
 
 export const booked = (plans: Visit[]) => plans.filter((v) => v.status === 'booked').sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
 export const wishlist = (plans: Visit[]) =>
@@ -7,8 +8,9 @@ export const wishlist = (plans: Visit[]) =>
     .filter((v) => v.status === 'wishlist')
     .sort((a, b) => (a.closingDate ?? '9999').localeCompare(b.closingDate ?? '9999') || a.createdAt.localeCompare(b.createdAt))
 
-/** Roughly when the curtain comes down: 5pm for a matinee, 10pm for an evening show. */
+/** Roughly when the curtain comes down: 5pm for a matinee, 10pm for an evening show, 6pm for a gallery or museum. */
 function curtainDown(v: Visit): number {
+  if (isOuting(v)) return 18
   return v.time === 'matinee' ? 17 : 22
 }
 
@@ -33,12 +35,12 @@ export const closingSoon = (plans: Visit[], now = new Date(), days = 14) =>
 
 export const upcomingSpend = (plans: Visit[], now = new Date()) => comingUp(plans, now).reduce((s, v) => s + (v.pricePaid ?? 0), 0)
 
-/** "Tonight", "Tomorrow", "In 3 days", "Sat 14 Mar". */
-export function countdown(iso: string, now = new Date()): string {
+/** "Tonight", "Tomorrow", "In 3 days", "In 2 weeks". In the daytime (galleries and museums) it's "Today" and "Yesterday". */
+export function countdown(iso: string, now = new Date(), daytime = false): string {
   const d = daysUntil(iso, now)
-  if (d === 0) return 'Tonight'
+  if (d === 0) return daytime ? 'Today' : 'Tonight'
   if (d === 1) return 'Tomorrow'
-  if (d === -1) return 'Last night'
+  if (d === -1) return daytime ? 'Yesterday' : 'Last night'
   if (d < 0) return `${-d} days ago`
   if (d < 7) return `In ${d} days`
   if (d < 14) return 'Next week'

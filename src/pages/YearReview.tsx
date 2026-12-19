@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Link2, ImageDown, Share2, Eye, Plus, Sparkles } from 'lucide-react'
+import { isShow } from '../lib/outings'
 import { yearsOverview } from '../lib/insights'
 import { formatAverage, ratingLabel } from '../lib/rating'
 import { money, plural } from '../lib/format'
@@ -23,7 +24,7 @@ export function YearReview() {
   const navigate = useNavigate()
   const { visits, settings } = useStore()
   const toast = useToast()
-  const years = useMemo(() => yearsOf(visits), [visits])
+  const years = useMemo(() => yearsOf(visits.filter(isShow)), [visits])
   const year = Number(yearParam) || years[0] || new Date().getFullYear()
   const [prefs, setPrefs] = useState<{ includeMoney: boolean; includePeople: boolean }>(() => {
     try {
@@ -201,7 +202,7 @@ export function SharedRecap() {
 /** Every year at a glance, each opening its own year in review. */
 export function YearsIndex() {
   const { visits } = useStore()
-  const years = useMemo(() => yearsOverview(visits), [visits])
+  const years = useMemo(() => yearsOverview(visits.filter(isShow)), [visits])
   const thisYear = new Date().getFullYear()
   if (!years.length)
     return (

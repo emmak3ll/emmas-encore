@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_CATEGORIES } from './categories'
+import { OUTINGS } from './outings'
 import { contrast, motifFor, posterBanner, posterSvg, wrapTitle } from './poster'
 
 describe('show posters', () => {
@@ -57,7 +58,7 @@ describe('show posters', () => {
   })
 
   it('keeps the banner’s words readable on every colour scheme (WCAG AA for small text)', () => {
-    for (const category of [...DEFAULT_CATEGORIES, 'Circus'])
+    for (const category of [...DEFAULT_CATEGORIES, ...OUTINGS, 'Circus'])
       for (let i = 0; i < 80; i++) {
         const b = posterBanner({ title: `Show ${i}`, category })
         expect(contrast(b.ink, b.bg)).toBeGreaterThanOrEqual(4.5)

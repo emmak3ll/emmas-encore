@@ -17,20 +17,20 @@ export interface Paint {
   bg: string
 }
 
-type Art = (c: Paint) => string
+export type Art = (c: Paint) => string
 
-// Small drawing helpers, all in the 100×100 box.
-const p = (d: string, c: string, extra = '') => `<path d="${d}" fill="${c}"${extra}/>`
-const ln = (d: string, c: string, w: number, extra = '') =>
+// Small drawing helpers, all in the 100×100 box (outingArt.ts uses them too).
+export const p = (d: string, c: string, extra = '') => `<path d="${d}" fill="${c}"${extra}/>`
+export const ln = (d: string, c: string, w: number, extra = '') =>
   `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`
-const circ = (cx: number, cy: number, r: number, c: string) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>`
-const rect = (x: number, y: number, w: number, h: number, c: string, rx = 0) =>
+export const circ = (cx: number, cy: number, r: number, c: string) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>`
+export const rect = (x: number, y: number, w: number, h: number, c: string, rx = 0) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx ? ` rx="${rx}"` : ''} fill="${c}"/>`
-const ell = (cx: number, cy: number, rx: number, ry: number, c: string, rot = 0) =>
+export const ell = (cx: number, cy: number, rx: number, ry: number, c: string, rot = 0) =>
   `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c}"${rot ? ` transform="rotate(${rot} ${cx} ${cy})"` : ''}/>`
-const g = (transform: string, body: string) => `<g transform="${transform}">${body}</g>`
+export const g = (transform: string, body: string) => `<g transform="${transform}">${body}</g>`
 /** The four-pointed twinkle used on the generic posters. */
-const sparkle = (x: number, y: number, r: number, c: string) => {
+export const sparkle = (x: number, y: number, r: number, c: string) => {
   const a = +(r * 0.28).toFixed(2)
   const b = +(r * 0.72).toFixed(2)
   return p(`M${x} ${y - r}l${a} ${b} ${b} ${a}-${b} ${a}-${a} ${b}-${a}-${b}-${b}-${a} ${b}-${a}z`, c)
@@ -41,8 +41,8 @@ const heart = (cx: number, cy: number, s: number, c: string) =>
     p('M0 .38C-.36 .12-.5-.04-.5-.2C-.5-.4-.34-.5-.2-.5C-.1-.5 0-.42 0-.34C0-.42.1-.5.2-.5C.34-.5.5-.4.5-.2C.5-.04.36.12 0 .38Z', c),
   )
 const star = (cx: number, cy: number, r: number, c: string) => p(starPath(cx, cy, r), c)
-const range = (n: number) => Array.from({ length: n }, (_, i) => i)
-const f1 = (n: number) => +n.toFixed(1)
+export const range = (n: number) => Array.from({ length: n }, (_, i) => i)
+export const f1 = (n: number) => +n.toFixed(1)
 
 /** Points along a quadratic curve, for strings of lights and the like. */
 function along(x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, n: number): [number, number][] {
@@ -54,7 +54,7 @@ function along(x0: number, y0: number, x1: number, y1: number, x2: number, y2: n
 }
 
 /** Petals or ruffles arranged in a ring. */
-function ring(cx: number, cy: number, n: number, dist: number, rx: number, ry: number, c: string): string {
+export function ring(cx: number, cy: number, n: number, dist: number, rx: number, ry: number, c: string): string {
   return range(n)
     .map((i) => {
       const a = (360 / n) * i

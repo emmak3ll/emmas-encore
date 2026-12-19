@@ -13,8 +13,8 @@ import { VenueMap } from './VenueMap'
 
 const enc = encodeURIComponent
 
-/** Stats → Venues: the map, then every venue table and chart. */
-export function Venues({ vs }: { vs: Visit[] }) {
+/** Stats → Venues: the map, then every venue table and chart. For galleries and museums, without the theatre-only ones. */
+export function Venues({ vs, outings = false }: { vs: Visit[]; outings?: boolean }) {
   const venues = useMemo(() => byVenue(vs), [vs])
   const groups = useMemo(() => byVenueGroup(vs), [vs])
   const league = useMemo(() => venueLeague(vs), [vs])
@@ -29,31 +29,34 @@ export function Venues({ vs }: { vs: Visit[] }) {
           Venues
         </CardTitle>
         <SortableTable
+          countLabel={outings ? 'Visits' : 'Shows'}
           rows={venues.map((v) => ({ key: v.key, name: v.name, href: `/venue/${enc(v.key)}`, count: v.count, avg: v.avg, spent: v.spent }))}
         />
       </Card>
 
-      <Card>
-        <CardTitle icon={Building2}>West End vs fringe</CardTitle>
-        {groups.length > 1 ? (
-          <>
-            {versus(
-              groups.filter((g) => g.name !== 'Other' && g.name !== 'Arenas & music venues'),
-              (s) => (s === 'West End' ? 'the West End' : s === 'National Theatre' ? 'the National' : 'off-West End and fringe'),
-            ) && (
-              <p className="mb-3 font-semibold">
-                {versus(
-                  groups.filter((g) => g.name !== 'Other' && g.name !== 'Arenas & music venues'),
-                  (s) => (s === 'West End' ? 'the West End' : s === 'National Theatre' ? 'the National' : 'off-West End and fringe'),
-                )}
-              </p>
-            )}
-            <GroupTable rows={groups} label="Where" />
-          </>
-        ) : (
-          <Empty>Add venues to compare the West End with the fringe.</Empty>
-        )}
-      </Card>
+      {!outings && (
+        <Card>
+          <CardTitle icon={Building2}>West End vs fringe</CardTitle>
+          {groups.length > 1 ? (
+            <>
+              {versus(
+                groups.filter((g) => g.name !== 'Other' && g.name !== 'Arenas & music venues'),
+                (s) => (s === 'West End' ? 'the West End' : s === 'National Theatre' ? 'the National' : 'off-West End and fringe'),
+              ) && (
+                <p className="mb-3 font-semibold">
+                  {versus(
+                    groups.filter((g) => g.name !== 'Other' && g.name !== 'Arenas & music venues'),
+                    (s) => (s === 'West End' ? 'the West End' : s === 'National Theatre' ? 'the National' : 'off-West End and fringe'),
+                  )}
+                </p>
+              )}
+              <GroupTable rows={groups} label="Where" />
+            </>
+          ) : (
+            <Empty>Add venues to compare the West End with the fringe.</Empty>
+          )}
+        </Card>
+      )}
 
       {/* Venue league */}
       <Card>
@@ -113,60 +116,62 @@ export function Venues({ vs }: { vs: Visit[] }) {
       </Card>
 
       {/* Theatre bingo */}
-      <Card>
-        <CardTitle
-          icon={Grid3x3}
-          right={
-            <span className="font-display text-lg font-bold text-pink-700 dark:text-pink-300">
-              {bingo.westEndDone}/{bingo.westEnd.length}
-            </span>
-          }
-        >
-          West End bingo
-        </CardTitle>
-        <div className="mb-3 h-2.5 rounded-full bg-[var(--grid)]">
-          <div
-            className="h-full rounded-full bg-pink-500 transition-[width] duration-700"
-            style={{ width: `${(bingo.westEndDone / bingo.westEnd.length) * 100}%` }}
-          />
-        </div>
-        <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
-          {bingo.westEnd.map((t) => (
-            <li
-              key={t.name}
-              className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs ${t.count ? 'bg-pink-500 font-semibold text-white' : 'bg-surface-2 text-muted ring-1 ring-line'}`}
-              title={t.first ? `First: ${t.first.title} (${whenLabel(t.first)})` : 'Not yet'}
-            >
-              <span className="truncate">{t.name.replace(/ Theatre$/, '')}</span>
-              {t.count > 0 && <span className="tabular-nums opacity-90">×{t.count}</span>}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 mb-1.5 text-sm font-semibold">
-          National Theatre stages <span className="font-normal text-muted">{bingo.ntDone}/3</span>
-        </p>
-        <ul className="grid grid-cols-3 gap-1.5">
-          {bingo.nt.map((t) => (
-            <li
-              key={t.name}
-              className={`rounded-xl px-2.5 py-2 text-center text-xs ${t.count ? 'bg-pink-500 font-semibold text-white' : 'bg-surface-2 text-muted ring-1 ring-line'}`}
-            >
-              {t.name.replace('National Theatre – ', '')} {t.count > 0 && <span className="opacity-90">×{t.count}</span>}
-            </li>
-          ))}
-        </ul>
-        {bingo.westEndDone < bingo.westEnd.length && (
-          <p className="mt-3 text-xs text-muted">
-            Still to tick off:{' '}
-            {bingo.westEnd
-              .filter((t) => !t.count)
-              .slice(0, 6)
-              .map((t) => t.name)
-              .join(', ')}
-            {bingo.westEnd.length - bingo.westEndDone > 6 ? '…' : ''}
+      {!outings && (
+        <Card>
+          <CardTitle
+            icon={Grid3x3}
+            right={
+              <span className="font-display text-lg font-bold text-pink-700 dark:text-pink-300">
+                {bingo.westEndDone}/{bingo.westEnd.length}
+              </span>
+            }
+          >
+            West End bingo
+          </CardTitle>
+          <div className="mb-3 h-2.5 rounded-full bg-[var(--grid)]">
+            <div
+              className="h-full rounded-full bg-pink-500 transition-[width] duration-700"
+              style={{ width: `${(bingo.westEndDone / bingo.westEnd.length) * 100}%` }}
+            />
+          </div>
+          <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
+            {bingo.westEnd.map((t) => (
+              <li
+                key={t.name}
+                className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs ${t.count ? 'bg-pink-500 font-semibold text-white' : 'bg-surface-2 text-muted ring-1 ring-line'}`}
+                title={t.first ? `First: ${t.first.title} (${whenLabel(t.first)})` : 'Not yet'}
+              >
+                <span className="truncate">{t.name.replace(/ Theatre$/, '')}</span>
+                {t.count > 0 && <span className="tabular-nums opacity-90">×{t.count}</span>}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 mb-1.5 text-sm font-semibold">
+            National Theatre stages <span className="font-normal text-muted">{bingo.ntDone}/3</span>
           </p>
-        )}
-      </Card>
+          <ul className="grid grid-cols-3 gap-1.5">
+            {bingo.nt.map((t) => (
+              <li
+                key={t.name}
+                className={`rounded-xl px-2.5 py-2 text-center text-xs ${t.count ? 'bg-pink-500 font-semibold text-white' : 'bg-surface-2 text-muted ring-1 ring-line'}`}
+              >
+                {t.name.replace('National Theatre – ', '')} {t.count > 0 && <span className="opacity-90">×{t.count}</span>}
+              </li>
+            ))}
+          </ul>
+          {bingo.westEndDone < bingo.westEnd.length && (
+            <p className="mt-3 text-xs text-muted">
+              Still to tick off:{' '}
+              {bingo.westEnd
+                .filter((t) => !t.count)
+                .slice(0, 6)
+                .map((t) => t.name)
+                .join(', ')}
+              {bingo.westEnd.length - bingo.westEndDone > 6 ? '…' : ''}
+            </p>
+          )}
+        </Card>
+      )}
     </div>
   )
 }
@@ -204,7 +209,13 @@ function SortHeader({
     </th>
   )
 }
-function SortableTable({ rows }: { rows: { key: string; name: string; href: string; count: number; avg: number | null; spent: number }[] }) {
+function SortableTable({
+  rows,
+  countLabel,
+}: {
+  countLabel: string
+  rows: { key: string; name: string; href: string; count: number; avg: number | null; spent: number }[]
+}) {
   const [sort, setSort] = useState<Sort>({ k: 'count', dir: -1 })
   const [all, setAll] = useState(false)
   const sorted = [...rows].sort((a, b) => {
@@ -223,7 +234,7 @@ function SortableTable({ rows }: { rows: { key: string; name: string; href: stri
               Venue
             </SortHeader>
             <SortHeader {...head} k="count" right>
-              Shows
+              {countLabel}
             </SortHeader>
             <SortHeader {...head} k="avg" right>
               Avg

@@ -75,6 +75,7 @@ On an Android phone, open the site in Chrome and choose _Install the app_ in Set
 - **Edit in either place.** The app syncs when it's opened, when it comes back to the front, every 5 minutes while it's open, and a moment after each change.
 - **In the sheet:**
   - Edit any cell in the Shows tab. Every detail the app records has a column, from _Cast_ and _Running time (mins)_ to the four part-scores (_Story score_, _Music score_…). Status, rating, category, format, ticket and time have dropdowns, and favourite, _Understudy on_, _Work in progress_ and _Screening_ are checkboxes. _With_, _Tags_ and _Origin_ are comma-separated. Ratings and part-scores can be typed as `7.5`, `7½` or `10+`, and dates as `14/03/2026`.
+  - Exhibitions, galleries and museums are rows here too: put _Exhibition_, _Gallery_ or _Museum_ in _Category_, the name in _Show_, and the piece you liked best in _Favourite piece_.
   - Add a show by filling in a new row. Only _Show_ is needed. Give it a _Date_ or _Year_. A blank _Status_ means Seen.
   - Delete a show by deleting its row.
   - Copying a row is fine, for example to log a second visit. The copy gets its own ID.

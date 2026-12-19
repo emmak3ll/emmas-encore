@@ -117,7 +117,7 @@ function Unlocked() {
           <Wordmark />
         </Link>
         <Link to="/add" className="btn-primary mb-4">
-          <Plus className="h-5 w-5" /> Log a show
+          <Plus className="h-5 w-5" /> Log an outing
         </Link>
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink
@@ -176,7 +176,7 @@ function Unlocked() {
                 <div key={i} className="flex justify-center">
                   <Link
                     to="/add"
-                    aria-label="Log a show"
+                    aria-label="Log an outing"
                     className="-mt-8 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-pink-400 to-pink-700 text-white shadow-[0_10px_30px_-6px_rgba(232,69,122,0.9),0_0_0_6px_var(--bg)] transition-transform active:scale-95"
                   >
                     <Plus className="h-8 w-8" strokeWidth={2.5} />

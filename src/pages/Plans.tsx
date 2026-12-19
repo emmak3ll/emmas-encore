@@ -6,6 +6,7 @@ import { closingSoon, comingUp, countdown, dueToRate, upcomingSpend, wishlist } 
 import { daysUntil, formatDate, money, plural, todayISO } from '../lib/format'
 import { categoryColour } from '../lib/categories'
 import { PageHeader, Segmented } from '../components/ui'
+import { isOuting } from '../lib/outings'
 import { useToast } from '../components/Toast'
 import type { Visit } from '../lib/types'
 import { calendarFile, closingEvent, googleClosingLink, googleShowLink, showEvent } from '../lib/calendar'
@@ -77,7 +78,7 @@ export function Plans() {
                   className="btn-ghost mb-3 h-11 w-full sm:w-auto"
                   onClick={() =>
                     calendar.open({
-                      heading: 'Add your shows to your calendar',
+                      heading: 'Add your plans to your calendar',
                       links: upcoming.map(showLink).filter((l): l is CalendarLink => !!l),
                       fileName: 'coming-up',
                       ics: calendarFile(upcoming.map((v) => showEvent(v))),
@@ -99,13 +100,13 @@ export function Plans() {
             )
           )}
           <Link to="/add?status=booked" className="btn-primary h-14 w-full text-lg">
-            <Plus className="h-5 w-5" /> Add a booked show
+            <Plus className="h-5 w-5" /> Add a booking
           </Link>
         </div>
       ) : (
         <div className="space-y-5">
           {wish.length === 0 ? (
-            <Empty icon={Bookmark}>Shows you want to see. Add a closing date and you’ll get a nudge two weeks before it ends.</Empty>
+            <Empty icon={Bookmark}>Shows and exhibitions you want to see. Add a closing date and you’ll get a nudge two weeks before it ends.</Empty>
           ) : (
             <div className="space-y-3">
               {wish.map((v) => (
@@ -160,7 +161,11 @@ function PlanCard({ v, action, highlight }: { v: Visit; action?: ReactNode; high
         <Link to={`/visit/${v.id}`} className="min-w-0 flex-1">
           <h3 className="font-display text-lg leading-snug font-bold">{v.title}</h3>
           <p className="truncate text-sm text-muted">
-            {[v.date && countdown(v.date), v.time === 'matinee' ? 'Matinée' : v.time === 'evening' ? 'Evening' : null, v.venue]
+            {[
+              v.date && countdown(v.date, undefined, isOuting(v)),
+              v.time === 'matinee' ? 'Matinée' : v.time === 'evening' ? 'Evening' : null,
+              v.venue,
+            ]
               .filter(Boolean)
               .join(' · ')}
           </p>
@@ -172,7 +177,9 @@ function PlanCard({ v, action, highlight }: { v: Visit; action?: ReactNode; high
             </p>
           )}
         </Link>
-        {d === 0 && !action && <span className="rounded-full bg-pink-500 px-3 py-1 text-xs font-bold text-white">Tonight!</span>}
+        {d === 0 && !action && (
+          <span className="rounded-full bg-pink-500 px-3 py-1 text-xs font-bold text-white">{isOuting(v) ? 'Today!' : 'Tonight!'}</span>
+        )}
         {!action && link && d != null && d >= 0 && (
           <button
             className="btn-ghost h-11 w-11 shrink-0 px-0!"

@@ -1,6 +1,7 @@
-import { Drama, Laugh, Music, Mic, Footprints, Crown, Ticket, type LucideIcon } from 'lucide-react'
+import { Drama, Laugh, Music, Mic, Footprints, Crown, Ticket, Palette, Frame, Landmark, type LucideIcon } from 'lucide-react'
+import { outingKind } from './outings'
 
-// Musicals are logged as Theatre.
+// Musicals are logged as Theatre. Exhibition, Gallery and Museum aren't listed: the form always offers them (outings.ts).
 export const DEFAULT_CATEGORIES = ['Theatre', 'Comedy', 'Music', 'Dance', 'Opera', 'Other']
 
 /**
@@ -13,6 +14,9 @@ const COLOURS: Record<string, string> = {
   Music: '#1C93B0',
   Dance: '#F06A3B',
   Opera: '#A8418F',
+  Exhibition: '#7A68E0',
+  Gallery: '#2E9C6A',
+  Museum: '#94623F',
 }
 export const OTHER_COLOUR = '#8A7F8C'
 
@@ -22,15 +26,18 @@ const ICONS: Record<string, LucideIcon> = {
   Music: Music,
   Dance: Footprints,
   Opera: Crown,
+  Exhibition: Palette,
+  Gallery: Frame,
+  Museum: Landmark,
   Other: Ticket,
 }
 
 export function categoryColour(c: string): string {
-  return COLOURS[c] ?? OTHER_COLOUR
+  return COLOURS[outingKind(c) ?? c] ?? OTHER_COLOUR
 }
 
 export function categoryIcon(c: string): LucideIcon {
-  return ICONS[c] ?? (/(stand.?up|comed)/i.test(c) ? Laugh : /(gig|concert|band)/i.test(c) ? Mic : Ticket)
+  return ICONS[outingKind(c) ?? c] ?? (/(stand.?up|comed)/i.test(c) ? Laugh : /(gig|concert|band)/i.test(c) ? Mic : Ticket)
 }
 
 const SYNONYMS: [RegExp, string][] = [
@@ -46,6 +53,8 @@ const SYNONYMS: [RegExp, string][] = [
 export function normaliseCategory(raw: string, fallback = 'Theatre'): string {
   const t = raw.trim()
   if (!t) return fallback
+  const outing = outingKind(t)
+  if (outing) return outing
   for (const [re, cat] of SYNONYMS) if (re.test(t)) return cat
   return t.replace(/\b\w/g, (c) => c.toUpperCase())
 }

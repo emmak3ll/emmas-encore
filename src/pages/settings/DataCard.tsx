@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Database, Download, Upload, Wand2 } from 'lucide-react'
+import { countEntries } from '../../lib/outings'
 import { useStore } from '../../lib/store'
 import { Card, CardTitle } from '../../components/ui'
 import { useToast } from '../../components/Toast'
@@ -19,7 +20,7 @@ export function DataCard() {
     <Card>
       <div id="data" className="scroll-mt-24" />
       <CardTitle icon={Database}>Your data</CardTitle>
-      <p className="mb-3 text-sm text-muted">{plural(visits.length, 'show')} in your diary. Export a copy whenever you like; it’s yours.</p>
+      <p className="mb-3 text-sm text-muted">{countEntries(visits)} in your diary. Export a copy whenever you like; it’s yours.</p>
       <div className="flex flex-wrap gap-2">
         <button
           className="btn-ghost"

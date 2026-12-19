@@ -6,6 +6,7 @@ import { canonicalise, diaryNames } from './canonical'
 import { sortByDateDesc } from './stats'
 import { visitKey } from './importer'
 import { isSeen } from './kinds'
+import { isOuting, isPlace, isShow, LONDON_OUTINGS, OUTINGS, outingKind, withPlaceVenue, type Outing } from './outings'
 import { buildCatalogue } from './catalogue'
 import { KEYS } from './storage'
 import { initialSettings, initialVisits, saveSettings, saveVisits } from './saved'
@@ -17,7 +18,7 @@ export { useSync } from './sheetSync'
 export type RenameKind = 'venue' | 'person' | 'category' | 'title' | 'format' | 'tag'
 
 interface Store {
-  /** Shows she has seen (non-deleted), newest first. Booked and wishlist entries are in `plans`. */
+  /** Everything she has seen, shows and outings (non-deleted), newest first. Booked and wishlist entries are in `plans`. */
   visits: Visit[]
   /** Booked tickets and wishlist entries, soonest first. */
   plans: Visit[]
@@ -121,6 +122,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const stamp = now()
     const renamed = (v: Visit): Visit | null => {
       if (v.deleted) return null
+      // A gallery or museum visit is named after its venue, so the two names change together.
+      const samePlace = isPlace(v.category) && (!v.venue.trim() || normKey(v.venue) === normKey(v.title))
+      if (samePlace && (kind === 'venue' || kind === 'title') && normKey(v.title) === k) return { ...v, title: target, venue: target }
       if (kind === 'venue' && normKey(v.venue) === k) return { ...v, venue: target }
       if (kind === 'title' && normKey(v.title) === k) return { ...v, title: target }
       if (kind === 'category' && v.category === from) return { ...v, category: target }
@@ -145,8 +149,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const sync = useSheetSync(all, setAll, settings, updateSettings)
 
-  const visits = useMemo(() => sortByDateDesc(all.filter((v) => !v.deleted && isSeen(v))), [all])
-  const plans = useMemo(() => sortByDateDesc(all.filter((v) => !v.deleted && !isSeen(v))).reverse(), [all])
+  const visits = useMemo(() => sortByDateDesc(all.filter((v) => !v.deleted && isSeen(v)).map(withPlaceVenue)), [all])
+  const plans = useMemo(() => sortByDateDesc(all.filter((v) => !v.deleted && !isSeen(v)).map(withPlaceVenue)).reverse(), [all])
 
   const value = useMemo<Store>(
     () => ({ visits, plans, settings, addVisit, updateVisit, deleteVisit, restoreVisit, importVisits, rename, updateSettings }),
@@ -182,9 +186,18 @@ export function useSuggestions() {
       return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map((e) => e.name)
     }
     const categories = [...new Set([...settings.categories, ...visits.map((v) => v.category)])]
+    const every = [...visits, ...plans]
+    const outings = every.filter(isOuting)
+    const titlesOf = (kind: Outing) => outings.filter((v) => outingKind(v.category) === kind).map((v) => v.title)
     return {
-      titles: count([...visits, ...plans].map((v) => v.title)),
-      venues: count([...visits, ...plans].map((v) => v.venue)),
+      titles: count(every.filter(isShow).map((v) => v.title)),
+      /** Names to suggest for each kind of outing: hers, then London's galleries and museums. */
+      outingTitles: Object.fromEntries(
+        OUTINGS.map((kind) => [kind, count([...titlesOf(kind), ...LONDON_OUTINGS.filter((o) => o.kind === kind).map((o) => o.name)])]),
+      ) as Record<Outing, string[]>,
+      /** Where exhibitions are held: her own places, then London's galleries and museums. */
+      outingVenues: count([...outings.map((v) => v.venue), ...LONDON_OUTINGS.map((o) => o.name)]),
+      venues: count(every.map((v) => v.venue)),
       people: count(visits.flatMap((v) => v.people)),
       tags: count(visits.flatMap((v) => v.tags ?? [])),
       categories,

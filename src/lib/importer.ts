@@ -78,6 +78,7 @@ export const EXTRA_FIELDS = [
   'wip',
   'setlist',
   'recorded',
+  'highlight',
 ] as const
 
 function extras(v: Partial<Visit>): Partial<VisitInput> {
