@@ -8,6 +8,7 @@
  */
 import { downloadFile } from './download'
 import type { Visit } from './types'
+import { entryEmoji } from './outings'
 
 /** Usual curtain-up times when only "matinée" or "evening" is known. */
 const CURTAIN = { matinee: '1430', evening: '1930' } as const
@@ -96,7 +97,7 @@ function showTimes(v: Visit & { date: string }): { allDay: boolean; start: strin
 export function showEvent(v: Visit, now = new Date()): string[] | null {
   if (!v.date) return null
   const t = showTimes({ ...v, date: v.date })
-  const lines = ['BEGIN:VEVENT', `UID:${v.id}@emmas-encore`, `DTSTAMP:${stamp(now)}`, `SUMMARY:${icsText(`🎭 ${v.title}`)}`]
+  const lines = ['BEGIN:VEVENT', `UID:${v.id}@emmas-encore`, `DTSTAMP:${stamp(now)}`, `SUMMARY:${icsText(`${entryEmoji(v.category)} ${v.title}`)}`]
   if (t.allDay) lines.push(`DTSTART;VALUE=DATE:${t.start}`, `DTEND;VALUE=DATE:${t.end}`)
   else lines.push(`DTSTART;TZID=Europe/London:${t.start}`, `DTEND;TZID=Europe/London:${t.end}`)
   if (v.venue) lines.push(`LOCATION:${icsText(v.venue)}`)
@@ -121,7 +122,7 @@ function googleLink(p: { text: string; dates: string; details?: string; location
 export function googleShowLink(v: Visit): string | null {
   if (!v.date) return null
   const t = showTimes({ ...v, date: v.date })
-  return googleLink({ text: `🎭 ${v.title}`, dates: `${t.start}/${t.end}`, details: details(v), location: v.venue })
+  return googleLink({ text: `${entryEmoji(v.category)} ${v.title}`, dates: `${t.start}/${t.end}`, details: details(v), location: v.venue })
 }
 
 /**

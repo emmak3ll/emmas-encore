@@ -24,6 +24,7 @@ const COLUMNS = [
   'runtime',
   'performer',
   'cast',
+  'highlight',
 ] as const
 
 function esc(v: string): string {
@@ -53,6 +54,7 @@ export function toCSV(visits: Visit[]): string {
       v.runtime ?? '',
       v.performer ?? '',
       v.cast ?? '',
+      v.highlight ?? '',
     ]
       .map((x) => esc(String(x)))
       .join(','),
@@ -106,7 +108,7 @@ export function parseCSV(text: string, delimiter = detectDelimiter(text)): strin
 const ALIASES: Record<string, string[]> = {
   date: ['date', 'when', 'performance date', 'show date'],
   year: ['year', 'yr', 'season'],
-  title: ['title', 'show', 'name', 'production', 'performance', 'show title'],
+  title: ['title', 'show', 'name', 'production', 'performance', 'show title', 'exhibition'],
   category: ['category', 'type', 'genre', 'kind'],
   venue: ['venue', 'theatre', 'theater', 'location', 'place'],
   rating: ['rating', 'score', 'stars', 'mark'],
@@ -124,6 +126,7 @@ const ALIASES: Record<string, string[]> = {
   runtime: ['runtime', 'running time', 'length', 'duration'],
   performer: ['performer', 'artist', 'comedian', 'company', 'band'],
   cast: ['cast'],
+  highlight: ['highlight', 'favourite piece', 'favorite piece'],
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
@@ -241,6 +244,7 @@ export function fromCSV(text: string, defaultCategory = 'Theatre'): ImportResult
         runtime: Number(get('runtime').replace(/\D/g, '')) || null,
         performer: get('performer'),
         cast: get('cast'),
+        highlight: get('highlight'),
       }),
     })
   })

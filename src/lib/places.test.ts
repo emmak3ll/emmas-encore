@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { boundsOf, inside, locate, mapVenues, projector, THEATRELAND } from './places'
+import { LONDON_OUTINGS } from './outings'
 import { LONDON_VENUES } from './venues'
 import { visit } from '../test/fixtures'
 
@@ -7,6 +8,14 @@ describe('venue locations', () => {
   it('knows where every starter venue is, apart from a few without a fixed home', () => {
     const missing = LONDON_VENUES.filter((v) => !locate(v))
     expect(missing).toEqual(['Tom Stoppard Theatre', 'House of Sisters Grimm'])
+  })
+
+  it('knows where every gallery and museum it suggests is, somewhere in London', () => {
+    for (const { name } of LONDON_OUTINGS) {
+      const at = locate(name)
+      expect(at, name).toMatchObject({ approximate: false })
+      expect(inside({ south: 51.35, north: 51.65, west: -0.4, east: 0.1 }, at!.at), name).toBe(true)
+    }
   })
 
   it('ignores "The", apostrophes, accents and case', () => {

@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState, type FormEvent } from 'react'
+import { useDeferredValue, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { X, ChevronDown, Heart, Trash2, ArrowUpRight, Share2 } from 'lucide-react'
 import { useStore, useSuggestions } from '../lib/store'
@@ -11,10 +11,22 @@ import { PosterHeader } from '../components/PosterHeader'
 import { LONDON_VENUES } from '../lib/venues'
 import { categoryColour } from '../lib/categories'
 import { formatsFor } from '../lib/kinds'
+import { isPlace, isShow, knownPlaceKind, OUTING_WORDS, OUTINGS, outingKind, type Outing } from '../lib/outings'
 import { lookupShow, missingDetails } from '../lib/catalogue'
+import { canonicalVenue } from '../lib/canonical'
 import { normKey, showDayISO } from '../lib/format'
 import builtIn from '../../data/show-catalogue.json'
-import { emptyForm, formFromVisit, hasMoreDetails, statusParam, toInput, validate, type FormErrors, type FormState } from './visit-form/form'
+import {
+  chooseCategory,
+  emptyForm,
+  formFromVisit,
+  hasMoreDetails,
+  statusParam,
+  toInput,
+  validate,
+  type FormErrors,
+  type FormState,
+} from './visit-form/form'
 import { AddOwn, Err, Filled } from './visit-form/controls'
 import { WhenFields } from './visit-form/WhenFields'
 import { MoreDetails } from './visit-form/MoreDetails'
@@ -32,7 +44,12 @@ export function VisitForm() {
 
   const [f, setF] = useState<FormState>(() => {
     const status = statusParam(params.get('status')) ?? existing?.status ?? 'seen'
-    return existing ? formFromVisit(existing, status) : emptyForm(status, { title: params.get('title') ?? '', category: visits[0]?.category })
+    return existing
+      ? formFromVisit(existing, status)
+      : emptyForm(status, {
+          title: params.get('title') ?? '',
+          category: outingKind(params.get('kind') ?? '') ?? visits.find(isShow)?.category,
+        })
   })
   const [more, setMore] = useState(() => !!existing && hasMoreDetails(existing))
   const [errors, setErrors] = useState<FormErrors>({})
@@ -43,18 +60,31 @@ export function VisitForm() {
   // The poster follows the title as it's typed; deferring it keeps typing smooth on a phone.
   const posterTitle = useDeferredValue(f.title.trim())
 
+  const outing = outingKind(f.category)
+  const words = outing && OUTING_WORDS[outing]
+  const place = isPlace(f.category)
+  // Going back to "Show" returns to the category the form had, or the one she logs most recently.
+  const showCategory = useRef(outing ? (visits.find(isShow)?.category ?? 'Theatre') : f.category)
+  const chooseKind = (k: Outing | 'Show') => {
+    if (!outing) showCategory.current = f.category
+    setFilled([])
+    setF((s) => chooseCategory(s, k === 'Show' ? showCategory.current : k))
+  }
+
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }))
 
   const venueSuggestions = useMemo(() => {
-    const seen = new Set(sugg.venues.map(normKey))
-    return [...sugg.venues, ...LONDON_VENUES.filter((v) => !seen.has(normKey(v)))]
-  }, [sugg.venues])
+    const first = outing ? [...sugg.outingVenues, ...sugg.venues] : sugg.venues
+    const seen = new Set<string>()
+    return [...first, ...LONDON_VENUES].filter((v) => !seen.has(normKey(v)) && seen.add(normKey(v)))
+  }, [outing, sugg.outingVenues, sugg.venues])
   const titleSuggestions = useMemo(() => {
+    if (outing) return sugg.outingTitles[outing]
     const seen = new Set(sugg.titles.map(normKey))
     return [...sugg.titles, ...BUILT_IN_TITLES.filter((t) => !seen.has(normKey(t)))]
-  }, [sugg.titles])
+  }, [outing, sugg.outingTitles, sugg.titles])
 
-  const categories = useMemo(() => [...new Set([...sugg.categories, f.category].filter(Boolean))], [sugg.categories, f.category])
+  const categories = useMemo(() => [...new Set([...sugg.categories, f.category].filter((c) => c && !outingKind(c)))], [sugg.categories, f.category])
   const formats = useMemo(() => [...new Set([...formatsFor(f.category), f.format].filter(Boolean))], [f.category, f.format])
   const seen = f.status === 'seen'
   const booked = f.status === 'booked'
@@ -63,7 +93,7 @@ export function VisitForm() {
   if (id && !existing)
     return (
       <div className="py-20 text-center">
-        <p className="text-muted">That show isn’t in your diary any more.</p>
+        <p className="text-muted">That isn’t in your diary any more.</p>
         <Link to="/" className="btn-primary mt-6">
           Back to diary
         </Link>
@@ -72,8 +102,18 @@ export function VisitForm() {
 
   /** Fill blanks from her diary or the built-in list when a known title is picked or typed. */
   const autofill = (title: string) => {
-    const info = lookupShow(sugg.catalogue, title)
-    if (!info) return
+    const info = lookupShow(sugg.catalogue, title, f.category)
+    if (!info) {
+      // Typing a museum's or gallery's name while logging a show: switch to the right kind for her.
+      const kind = outing ? null : knownPlaceKind(canonicalVenue(title))
+      if (kind) {
+        chooseKind(kind)
+        setFilled([kind.toLowerCase()])
+      }
+      return
+    }
+    // She chose the kind of outing herself, so a name she's used for another kind doesn't change it.
+    if (outing && info.category !== f.category) return
     setF((s) => {
       const got: string[] = []
       const next = { ...s }
@@ -153,7 +193,7 @@ export function VisitForm() {
     </button>
   )
 
-  const action = booked ? 'Book a show' : wish ? 'Add to wishlist' : 'Log a show'
+  const action = wish ? 'Add to wishlist' : booked ? (words?.book ?? 'Book a show') : (words?.log ?? 'Log a show')
   const title = f.title.trim()
   const heading = title || (existing ? existing.title : action)
   const poster = { title: posterTitle || heading, category: f.category, format: f.format }
@@ -200,9 +240,20 @@ export function VisitForm() {
         />
       </div>
 
+      <div className="mb-4">
+        <Segmented<Outing | 'Show'>
+          size="lg"
+          tight
+          label="What kind of outing"
+          value={outing ?? 'Show'}
+          onChange={chooseKind}
+          options={(['Show', ...OUTINGS] as const).map((k) => ({ value: k, label: k }))}
+        />
+      </div>
+
       <div className="space-y-6 rounded-3xl bg-surface p-4 ring-1 ring-line/70 sm:p-6">
         <Field
-          label="Show"
+          label={outing ?? 'Show'}
           htmlFor="f-title"
           required
           hint={errors.title ? <Err>{errors.title}</Err> : filled.length > 0 && <Filled what={filled} />}
@@ -214,24 +265,27 @@ export function VisitForm() {
             onPick={autofill}
             onBlur={(e) => e.target.value && autofill(e.target.value)}
             suggestions={titleSuggestions}
-            placeholder="e.g. Hamlet, Taylor Tomlinson, Mitski"
+            placeholder={words?.placeholder ?? 'e.g. Hamlet, Taylor Tomlinson, Mitski'}
             autoFocus={!existing && !f.title}
             enterKeyHint="next"
             autoCapitalize="words"
           />
         </Field>
 
-        <Field label="Venue" htmlFor="f-venue">
-          <Combobox
-            id="f-venue"
-            value={f.venue}
-            onChange={(v) => set('venue', v)}
-            suggestions={venueSuggestions}
-            placeholder="Start typing… e.g. Old Vic"
-            newLabel="New venue: it’ll be remembered"
-            autoCapitalize="words"
-          />
-        </Field>
+        {/* A gallery or museum is its own venue, so it's only asked for if she's given a different one. */}
+        {(!place || f.venue) && (
+          <Field label="Venue" htmlFor="f-venue">
+            <Combobox
+              id="f-venue"
+              value={f.venue}
+              onChange={(v) => set('venue', v)}
+              suggestions={venueSuggestions}
+              placeholder={outing ? 'Start typing… e.g. Tate Modern' : 'Start typing… e.g. Old Vic'}
+              newLabel="New venue: it’ll be remembered"
+              autoCapitalize="words"
+            />
+          </Field>
+        )}
 
         {seen && (
           <div id="f-rating" tabIndex={-1}>
@@ -253,30 +307,31 @@ export function VisitForm() {
           </div>
         )}
 
-        <div id="f-category" tabIndex={-1}>
-          <p className="mb-1.5 text-sm font-semibold">
-            Category<span className="text-pink-500"> *</span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <Chip
-                big
-                key={c}
-                active={f.category === c}
-                onClick={() => setF((s) => ({ ...s, category: c, format: formatsFor(c).includes(s.format) ? s.format : '' }))}
-                color={categoryColour(c)}
-              >
-                {c}
-              </Chip>
-            ))}
-            <AddOwn value={newCat} setValue={setNewCat} placeholder="e.g. Cabaret" onAdd={(c) => set('category', c)} />
+        {!outing && (
+          <div id="f-category" tabIndex={-1}>
+            <p className="mb-1.5 text-sm font-semibold">
+              Category<span className="text-pink-500"> *</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {categories.map((c) => (
+                <Chip big key={c} active={f.category === c} onClick={() => setF((s) => chooseCategory(s, c))} color={categoryColour(c)}>
+                  {c}
+                </Chip>
+              ))}
+              <AddOwn
+                value={newCat}
+                setValue={setNewCat}
+                placeholder="e.g. Cabaret"
+                onAdd={(c) => setF((s) => chooseCategory(s, outingKind(c) ?? c))}
+              />
+            </div>
+            {errors.category && <Err>{errors.category}</Err>}
           </div>
-          {errors.category && <Err>{errors.category}</Err>}
-        </div>
+        )}
 
         <div>
           <p className="mb-1.5 text-sm font-semibold">
-            Format <span className="font-normal text-muted">(optional)</span>
+            {outing ? 'Type' : 'Format'} <span className="font-normal text-muted">(optional)</span>
           </p>
           <div className="flex flex-wrap gap-2">
             {formats.map((x) => (
@@ -284,7 +339,7 @@ export function VisitForm() {
                 {x}
               </Chip>
             ))}
-            <AddOwn value={newFormat} setValue={setNewFormat} placeholder="e.g. Drag" onAdd={(x) => set('format', x)} />
+            <AddOwn value={newFormat} setValue={setNewFormat} placeholder={outing ? 'e.g. Ceramics' : 'e.g. Drag'} onAdd={(x) => set('format', x)} />
           </div>
         </div>
 
@@ -313,7 +368,10 @@ export function VisitForm() {
             className="flex min-h-12 w-full items-center justify-between py-2 text-left font-semibold"
           >
             <span>
-              More details <span className="font-normal text-muted">· price, ticket, company, {seen ? 'scores, ' : ''}notes</span>
+              More details{' '}
+              <span className="font-normal text-muted">
+                · price, {outing ? '' : 'ticket, '}company, {seen ? 'scores, ' : ''}notes
+              </span>
             </span>
             <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${more ? 'rotate-180' : ''}`} />
           </button>

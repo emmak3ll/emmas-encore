@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Repeat, Wallet, Users, MapPin, Star, Drama } from 'lucide-react'
+import { ArrowLeft, Repeat, Wallet, Users, MapPin, Star, Drama, Palette } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { byPerson, byShow, byVenue, moneyStats, summary } from '../lib/stats'
 import { formatAverage } from '../lib/rating'
 import { money, plural } from '../lib/format'
+import { isOuting, isShow, outingKind } from '../lib/outings'
 import { TicketCard } from '../components/TicketCard'
 import { PageHeader, StatTile } from '../components/ui'
 import { Poster } from '../components/Poster'
@@ -33,7 +34,10 @@ export function GroupDetail({ kind }: { kind: Kind }) {
 
   const s = summary(group.visits)
   const m = moneyStats(group.visits)
+  const hasOutings = group.visits.some(isOuting)
+  const kicker = kind === 'person' && hasOutings ? 'Companion' : (kind === 'show' && outingKind(group.visits[0].category)) || LABELS[kind]
   const second = kind === 'show' ? byVenue(group.visits) : byShow(group.visits)
+  const SecondIcon = group.visits.some(isShow) ? Drama : Palette
   const companions = kind === 'person' ? [] : byPerson(group.visits)
 
   return (
@@ -55,12 +59,12 @@ export function GroupDetail({ kind }: { kind: Kind }) {
           />
         )}
         <div className="min-w-0 flex-1">
-          <PageHeader kicker={LABELS[kind]} title={group.name} />
+          <PageHeader kicker={kicker} title={group.name} />
           <div className={`grid grid-cols-2 gap-3 ${kind === 'show' ? 'lg:grid-cols-4' : 'mb-6 sm:grid-cols-4'}`}>
-            <StatTile label={kind === 'show' ? 'Times seen' : 'Shows'} value={s.count} icon={Repeat} />
+            <StatTile label={hasOutings ? 'Visits' : kind === 'show' ? 'Times seen' : 'Shows'} value={s.count} icon={Repeat} />
             <StatTile label="Avg rating" value={formatAverage(s.avgScore)} icon={Star} gold={s.avgScore != null && s.avgScore > 10} />
             <StatTile label="Spent" value={money(m.totalPaid, true)} sub={m.saved > 0 ? `saved ${money(m.saved, true)}` : undefined} icon={Wallet} />
-            <StatTile label="10+ nights" value={s.tenPlusCount} gold={s.tenPlusCount > 0} />
+            <StatTile label={hasOutings ? 'Rated 10+' : '10+ nights'} value={s.tenPlusCount} gold={s.tenPlusCount > 0} />
           </div>
         </div>
       </div>
@@ -74,7 +78,7 @@ export function GroupDetail({ kind }: { kind: Kind }) {
                 to={`/${kind === 'show' ? 'venue' : 'show'}/${encodeURIComponent(g.key)}`}
                 className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 ring-1 ring-line hover:ring-pink-300"
               >
-                {kind === 'show' ? <MapPin className="h-3.5 w-3.5 text-pink-500" /> : <Drama className="h-3.5 w-3.5 text-pink-500" />}
+                {kind === 'show' ? <MapPin className="h-3.5 w-3.5 text-pink-500" /> : <SecondIcon className="h-3.5 w-3.5 text-pink-500" />}
                 {g.name} <span className="text-muted">×{g.count}</span>
               </Link>
             ))}
@@ -92,7 +96,7 @@ export function GroupDetail({ kind }: { kind: Kind }) {
       )}
 
       <h2 className="mb-3 font-display text-xl font-bold">{plural(group.visits.length, 'visit')}</h2>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {group.visits.map((v) => (
           <TicketCard key={v.id} visit={v} showDate={false} />
         ))}

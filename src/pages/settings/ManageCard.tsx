@@ -40,7 +40,7 @@ export function ManageCard() {
             { value: 'category', label: 'Categories' },
             { value: 'venue', label: 'Venues' },
             { value: 'person', label: 'People' },
-            { value: 'title', label: 'Shows' },
+            { value: 'title', label: 'Titles' },
             { value: 'format', label: 'Formats' },
             { value: 'tag', label: 'Tags' },
           ]}
@@ -58,7 +58,7 @@ export function ManageCard() {
               dot={tab === 'category' ? categoryColour(r.name) : undefined}
               onRename={(to) => {
                 const n = rename(tab, r.name, to)
-                toast({ message: `Renamed to “${to}”${n ? ` in ${plural(n, 'show')}` : ''}` })
+                toast({ message: `Renamed to “${to}”${n ? ` in ${plural(n, 'entry', 'entries')}` : ''}` })
               }}
               onRemove={
                 tab === 'category' && r.count === 0

@@ -51,7 +51,7 @@ export function VenueMap({ vs }: { vs: Visit[] }) {
     return (
       <Card>
         <CardTitle icon={MapPin}>Map</CardTitle>
-        <p className="text-muted">Add venues to your shows and they’ll appear here on a map of London.</p>
+        <p className="text-muted">Add venues and they’ll appear here on a map of London.</p>
       </Card>
     )
 
@@ -92,8 +92,8 @@ export function VenueMap({ vs }: { vs: Visit[] }) {
         </div>
 
         <p className="mt-2 text-xs text-muted">
-          {plural(shown.length, 'venue')} · {plural(visitsShown, 'visit')}. Bigger pins mean more visits; a gold ring means a 10+ night there. Tap a
-          pin for details.
+          {plural(shown.length, 'venue')} · {plural(visitsShown, 'visit')}. Bigger pins mean more visits; a gold ring means a 10+ there. Tap a pin for
+          details.
         </p>
       </Card>
 
@@ -114,7 +114,7 @@ export function VenueMap({ vs }: { vs: Visit[] }) {
               </p>
             </div>
             <Link to={`/venue/${encodeURIComponent(chosen.key)}`} className="btn-primary h-11 shrink-0">
-              See shows
+              See visits
             </Link>
           </div>
           <ul className="mt-3 space-y-1 text-sm">

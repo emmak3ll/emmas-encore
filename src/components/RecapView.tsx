@@ -90,6 +90,11 @@ export function RecapView({ recap: r }: { recap: Recap }) {
           )}
           .
         </p>
+        {!!r.outings && (
+          <p className="mt-4 max-w-md text-lg text-pink-50">
+            And <b>{plural(r.outings, 'gallery, museum or exhibition', 'galleries, museums and exhibitions')}</b> between curtains 🖼️
+          </p>
+        )}
         {r.goal != null && (
           <p className="mt-4 inline-flex rounded-full bg-white/15 px-4 py-2 font-semibold">
             {r.count >= r.goal

@@ -57,6 +57,7 @@ import { OverTime } from './stats/OverTime'
 import { Milestones } from './stats/Milestones'
 import { Venues } from './stats/Venues'
 import { Segmented } from '../components/ui'
+import { isOuting, isShow } from '../lib/outings'
 
 type Tab = 'overview' | 'patterns' | 'money' | 'time' | 'venues' | 'milestones'
 const TABS: { value: Tab; label: string }[] = [
@@ -67,16 +68,29 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'venues', label: 'Venues' },
   { value: 'milestones', label: 'Milestones' },
 ]
+/** Galleries and museums use the sections that make sense for them. */
+const OUTING_TABS: Tab[] = ['overview', 'venues', 'milestones']
+type Scope = 'shows' | 'outings'
 type Medium = 'all' | 'live' | 'recorded'
 
 const enc = encodeURIComponent
 
 export function Stats() {
-  const { visits, plans } = useStore()
+  const { visits: everything, plans: allPlans } = useStore()
   const [params, setParams] = useSearchParams()
   // ?tab=map is the old name of the Venues tab; keep old links working.
   const asked = params.get('tab') === 'map' ? 'venues' : params.get('tab')
-  const tab = (TABS.find((t) => t.value === asked)?.value ?? 'overview') as Tab
+  // Shows and outings (exhibitions, galleries, museums) are counted separately, never mixed into one average.
+  const anyShows = everything.some(isShow)
+  const anyOutings = everything.some(isOuting)
+  const [chosenScope, setScope] = useState<Scope>('shows')
+  const outings = anyOutings && (chosenScope === 'outings' || !anyShows)
+  const visits = useMemo(() => everything.filter(outings ? isOuting : isShow), [everything, outings])
+  const plans = useMemo(() => allPlans.filter(isShow), [allPlans])
+  const tabs = outings ? TABS.filter((t) => OUTING_TABS.includes(t.value)) : TABS
+  const tab = (tabs.find((t) => t.value === asked)?.value ?? 'overview') as Tab
+  const noun = outings ? 'visit' : 'show'
+  const Nouns = outings ? 'Visits' : 'Shows'
   const allYears = useMemo(() => years(visits), [visits])
   const [filter, setFilter] = useState<StatsFilter>(() => ({ year: 'all', category: 'all' }))
   const [medium, setMedium] = useState<Medium>('all')
@@ -110,7 +124,7 @@ export function Stats() {
   const weekday = useMemo(() => favouriteWeekday(vs), [vs])
   const solo = soloCount(vs)
 
-  if (!visits.length)
+  if (!everything.length)
     return (
       <EmptyState
         title="No stats yet"
@@ -134,7 +148,29 @@ export function Stats() {
 
   return (
     <div className="curtain-in">
-      <PageHeader kicker="Statistics" title={filter.year === 'all' ? 'Your life in the stalls' : `Your ${filter.year} in the stalls`} />
+      <PageHeader
+        kicker="Statistics"
+        title={`Your ${filter.year === 'all' ? 'life' : filter.year} ${outings ? 'in the galleries' : 'in the stalls'}`}
+      />
+
+      {anyShows && anyOutings && (
+        <div className="mb-3">
+          <Segmented<Scope>
+            size="lg"
+            label="What to count"
+            value={outings ? 'outings' : 'shows'}
+            onChange={(v) => {
+              setScope(v)
+              setFilter({ year: 'all', category: 'all' })
+              setMedium('all')
+            }}
+            options={[
+              { value: 'shows', label: 'Shows' },
+              { value: 'outings', label: 'Galleries & museums' },
+            ]}
+          />
+        </div>
+      )}
 
       {/* Filters, above everything. They wrap onto a second line on narrow phones rather than running off the edge. */}
       <div className="sticky top-14 z-10 -mx-4 mb-5 flex flex-wrap gap-2 bg-bg/85 px-4 py-2 backdrop-blur md:top-0 md:mx-0 md:rounded-2xl md:px-0">
@@ -183,11 +219,11 @@ export function Stats() {
           label="Stats section"
           value={tab}
           onChange={(t) => setParams(t === 'overview' ? {} : { tab: t }, { replace: true })}
-          options={TABS}
+          options={tabs}
         />
       </div>
 
-      {allYears.length > 0 && (
+      {!outings && allYears.length > 0 && (
         <Link
           to={`/review/${filter.year === 'all' ? allYears[0] : filter.year}`}
           className="group mb-5 flex items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-r from-plum-800 via-[#5a1a3f] to-pink-600 p-4 text-white shadow-[0_14px_34px_-16px_rgba(184,35,90,0.9)] sm:p-5"
@@ -208,20 +244,20 @@ export function Stats() {
       {tab === 'time' ? (
         <OverTime vs={allYearsVs} />
       ) : tab === 'milestones' ? (
-        <Milestones vs={visits} />
+        <Milestones vs={everything} />
       ) : vs.length === 0 ? (
         <p className="py-16 text-center text-muted">Nothing logged for that combination.</p>
       ) : tab === 'patterns' ? (
         <Patterns vs={vs} category={filter.category} />
       ) : tab === 'venues' ? (
-        <Venues vs={vs} />
+        <Venues vs={vs} outings={outings} />
       ) : tab === 'money' ? (
         <Money vs={vs} plans={plans} label={yearLabel} />
       ) : (
         <div className="space-y-5">
           {/* 1. Headlines */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <StatTile label="Shows" value={s.count} sub={`${plural(s.showCount, 'production')}`} icon={Ticket} />
+            <StatTile label={Nouns} value={s.count} sub={outings ? `${s.showCount} different` : plural(s.showCount, 'production')} icon={Ticket} />
             <StatTile
               label="Avg rating"
               value={formatAverage(s.avgScore)}
@@ -229,9 +265,9 @@ export function Stats() {
               icon={Star}
             />
             <StatTile
-              label="10+ nights"
+              label={outings ? 'Rated 10+' : '10+ nights'}
               value={s.tenPlusCount}
-              sub={s.count ? `${Math.round((s.tenPlusCount / s.count) * 100)}% of shows` : undefined}
+              sub={s.count ? `${Math.round((s.tenPlusCount / s.count) * 100)}% of ${noun}s` : undefined}
               icon={Sparkles}
               gold
             />
@@ -252,7 +288,7 @@ export function Stats() {
                 <Fact icon={Flame} label="Busiest week">
                   {week ? (
                     <>
-                      {plural(week.count, 'show')}{' '}
+                      {plural(week.count, noun)}{' '}
                       <span className="text-muted">w/c {formatDate(week.start, { day: 'numeric', month: 'short', year: '2-digit' })}</span>
                     </>
                   ) : (
@@ -262,7 +298,7 @@ export function Stats() {
                 <Fact icon={CalendarDays} label="Longest streak">
                   {plural(streak, 'week')} <span className="text-muted">in a row</span>
                 </Fact>
-                <Fact icon={CalendarHeart} label="Favourite night">
+                <Fact icon={CalendarHeart} label={outings ? 'Favourite day' : 'Favourite night'}>
                   {weekday ? (
                     <>
                       {weekday.day}s <span className="text-muted">({weekday.count})</span>
@@ -289,8 +325,8 @@ export function Stats() {
             <Card>
               <CardTitle icon={BarChart3}>Ratings</CardTitle>
               <SimpleBars
-                ariaLabel="Number of shows at each rating"
-                unit="shows"
+                ariaLabel={`Number of ${noun}s at each rating`}
+                unit={`${noun}s`}
                 data={dist.map((d) => ({
                   label: d.label,
                   value: d.count,
@@ -301,14 +337,14 @@ export function Stats() {
               {dist.some((d) => d.halves) && (
                 <p className="mt-1 text-xs text-muted">Half points sit with the number below: 7.5 is counted under 7.</p>
               )}
-              {s.ratedCount < s.count && <p className="mt-1 text-xs text-muted">{plural(s.count - s.ratedCount, 'show')} not rated yet.</p>}
+              {s.ratedCount < s.count && <p className="mt-1 text-xs text-muted">{plural(s.count - s.ratedCount, noun)} not rated yet.</p>}
             </Card>
 
             {/* 6. Categories */}
             <Card>
               <CardTitle icon={PieChart}>By category</CardTitle>
               <BarList
-                valueLabel={(n) => plural(n, 'show')}
+                valueLabel={(n) => plural(n, noun)}
                 rows={cats.map((c) => ({
                   key: c.key,
                   label: (
@@ -329,10 +365,10 @@ export function Stats() {
           <div className="grid gap-5 lg:grid-cols-2">
             {filter.year === 'all' && perYear.length > 1 ? (
               <Card>
-                <CardTitle icon={CalendarDays}>Shows per year</CardTitle>
+                <CardTitle icon={CalendarDays}>{Nouns} per year</CardTitle>
                 <SimpleBars
-                  ariaLabel="Shows per year"
-                  unit="shows"
+                  ariaLabel={`${Nouns} per year`}
+                  unit={`${noun}s`}
                   data={perYear.map((y) => ({ label: y.year, value: y.count, detail: `avg ${formatAverage(y.avg)}` }))}
                 />
                 <h3 className="mt-4 mb-1 text-sm font-semibold text-muted">Average rating per year</h3>
@@ -341,15 +377,17 @@ export function Stats() {
             ) : null}
             {hasDates && (
               <Card>
-                <CardTitle icon={CalendarDays}>{filter.year === 'all' ? 'Shows by month (all years)' : `Shows by month, ${filter.year}`}</CardTitle>
+                <CardTitle icon={CalendarDays}>
+                  {filter.year === 'all' ? `${Nouns} by month (all years)` : `${Nouns} by month, ${filter.year}`}
+                </CardTitle>
                 {s.datedCount < s.count && (
                   <p className="-mt-2 mb-2 text-xs text-muted">
-                    {s.datedCount ? `From the ${s.datedCount} shows with an exact date.` : 'Add exact dates to see which months are busiest.'}
+                    {s.datedCount ? `From the ${s.datedCount} ${noun}s with an exact date.` : 'Add exact dates to see which months are busiest.'}
                   </p>
                 )}
                 <SimpleBars
-                  ariaLabel="Shows per month"
-                  unit="shows"
+                  ariaLabel={`${Nouns} per month`}
+                  unit={`${noun}s`}
                   data={perMonth.map((x) => ({
                     label: x.label.slice(0, 1) + (innerWidth > 640 ? x.label.slice(1) : ''),
                     value: x.count,
@@ -369,27 +407,27 @@ export function Stats() {
           <div className="grid gap-5 lg:grid-cols-2">
             {/* 7. People */}
             <Card>
-              <CardTitle icon={Users}>Show buddies</CardTitle>
+              <CardTitle icon={Users}>{outings ? 'Who you go with' : 'Show buddies'}</CardTitle>
               {people.length === 0 ? (
-                <p className="text-sm text-muted">Add who you went with to see your favourite theatre companions.</p>
+                <p className="text-sm text-muted">Add who you went with to see your favourite {outings ? 'gallery' : 'theatre'} companions.</p>
               ) : (
                 <>
                   {buddies[0] && (
                     <div className="mb-4 flex items-center gap-3 rounded-2xl bg-pink-50 p-3 dark:bg-pink-900/30">
                       <Crown className="h-8 w-8 shrink-0 text-gold-500" aria-hidden />
                       <p className="text-sm">
-                        <span className="font-semibold">Best show buddy:</span>{' '}
+                        <span className="font-semibold">Best {outings ? 'company' : 'show buddy'}:</span>{' '}
                         <Link to={`/person/${enc(buddies[0].key)}`} className="font-display text-lg font-bold text-pink-700 dark:text-pink-300">
                           {buddies[0].name}
                         </Link>{' '}
                         <span className="text-muted">
-                          avg {formatAverage(buddies[0].avg)} across {plural(buddies[0].count, 'show')}
+                          avg {formatAverage(buddies[0].avg)} across {plural(buddies[0].count, noun)}
                         </span>
                       </p>
                     </div>
                   )}
                   <BarList
-                    valueLabel={(n) => plural(n, 'show')}
+                    valueLabel={(n) => plural(n, noun)}
                     rows={people.slice(0, 8).map((p) => ({
                       key: p.key,
                       label: (
@@ -427,7 +465,7 @@ export function Stats() {
                       <p className="text-sm">
                         <span className="font-semibold">Biggest bargain:</span> {m.bargain.title}
                         <span className="block text-muted">
-                          {money(m.bargain.pricePaid)} for a {money(m.bargain.priceRetail)} seat, saving{' '}
+                          {money(m.bargain.pricePaid)} for a {money(m.bargain.priceRetail)} {outings ? 'ticket' : 'seat'}, saving{' '}
                           {money(m.bargain.priceRetail! - m.bargain.pricePaid!)}
                         </span>
                       </p>
@@ -470,7 +508,7 @@ export function Stats() {
               </div>
             </div>
             {fame.length === 0 ? (
-              <p className="text-sm text-pink-100/80">No 10+ nights yet. Something special is out there.</p>
+              <p className="text-sm text-pink-100/80">No 10+ {outings ? 'visits' : 'nights'} yet. Something special is out there.</p>
             ) : (
               <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {fame.map((v) => (
@@ -499,15 +537,17 @@ export function Stats() {
                   key: x.key,
                   name: x.name,
                   href: `/show/${enc(x.key)}`,
-                  meta: x.count > 1 ? `seen ${x.count}×` : x.visits[0].venue,
+                  meta: x.count > 1 ? `${outings ? 'visited' : 'seen'} ${x.count}×` : x.visits[0].venue,
                   right: <RatingAvg avg={x.avg} big />,
                 }))}
               />
             </Card>
             <Card>
-              <CardTitle icon={Repeat}>Most re-watched</CardTitle>
+              <CardTitle icon={Repeat}>{outings ? 'Been back to' : 'Most re-watched'}</CardTitle>
               {rewatched.length === 0 ? (
-                <p className="text-sm text-muted">Nothing seen twice yet. Once you go back for more, it’ll show up here.</p>
+                <p className="text-sm text-muted">
+                  {outings ? 'Nowhere visited' : 'Nothing seen'} twice yet. Once you go back for more, it’ll show up here.
+                </p>
               ) : (
                 <RankList
                   items={rewatched.map((x) => ({

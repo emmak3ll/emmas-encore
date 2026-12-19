@@ -51,6 +51,14 @@ Ask for one thing at a time. If the assistant asks you a question, answer it in 
 
 You can see the checks under the **Actions** tab on GitHub: a green tick means done and live, an orange dot means still running, and a red cross means something failed (see below).
 
+## Galleries, museums and exhibitions
+
+Tap **+** and choose **Exhibition**, **Gallery** or **Museum** instead of **Show**. An exhibition has a name and a venue; a gallery or museum just needs its name. You can rate it, add notes, who you went with, what it cost (or _Free entry_), your favourite piece, how long you stayed, and tags, and it gets its own poster. Booked and Wishlist work too, with a closing date for exhibitions.
+
+They're **counted separately from shows**, so your yearly goal, show stats and year in review don't change. For their own numbers, open **Stats** and tap **Galleries & museums**.
+
+In the sheet they're rows in the **Shows** tab like everything else, with _Exhibition_, _Gallery_ or _Museum_ in the **Category** column and the name in the **Show** column. An exhibition's artist or subject goes in **Performer**, the time you spent in **Running time (mins)**, and the two part-scores in **Story score** (the works or collection) and **Staging score** (the display).
+
 ## If something goes wrong
 
 | What happened                                                                                                         | What to do                                                                                                                                                            |

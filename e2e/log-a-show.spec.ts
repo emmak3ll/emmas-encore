@@ -80,7 +80,7 @@ test('“Add all” lists each show for Google Calendar, and offers them all in 
   await bookShow(page, 'First Booked Show')
   await bookShow(page, 'Second Booked Show')
   await page.getByRole('button', { name: 'Add all to my calendar' }).click()
-  const sheet = page.getByRole('dialog', { name: 'Add your shows to your calendar' })
+  const sheet = page.getByRole('dialog', { name: 'Add your plans to your calendar' })
   for (const title of ['First Booked Show', 'Second Booked Show']) {
     const add = sheet.getByRole('link', { name: `Add ${title} to Google Calendar` })
     await expect(add).toHaveAttribute('href', /calendar\.google\.com/)
@@ -238,4 +238,66 @@ test('logging, editing and rating a show all use its poster, which follows the t
   await expect(header.getByRole('heading', { level: 1, name: 'How was Wicked?' })).toBeVisible()
   expect(await art.innerHTML()).toBe(wicked)
   await expect(header.getByRole('button', { name: 'Close' })).toBeVisible()
+})
+
+test('log a museum and an exhibition, kept apart from shows in the stats', async ({ page }) => {
+  await page.goto('#/add')
+  const kind = page.getByRole('radiogroup', { name: 'What kind of outing' })
+  for (const name of ['Show', 'Exhibition', 'Gallery', 'Museum'])
+    await expect(kind.getByRole('radio', { name, exact: true })).toBeInViewport({ ratio: 0.99 })
+  await kind.getByRole('radio', { name: 'Museum' }).click()
+  // A museum is its own venue, so there's one name to fill in.
+  await expect(page.locator('#f-venue')).toHaveCount(0)
+  await page.locator('#f-title').fill('the natural history museum')
+  await page.locator('#f-title').press('Escape')
+  await page.getByRole('radiogroup', { name: 'Rating' }).getByRole('radio', { name: '9', exact: true }).click()
+  await page.getByRole('button', { name: /More details/ }).click()
+  await page.getByRole('button', { name: 'Free entry' }).click()
+  await expect(page.getByLabel('Price paid')).toHaveValue('0')
+  await page.getByLabel('Went with').fill('Sam')
+  await page.getByLabel('Went with').press('Enter')
+  await page.getByLabel('Favourite piece').fill('The blue whale')
+  await page.getByLabel('Notes').fill('Go early')
+  await page.getByRole('button', { name: 'Add to diary' }).click()
+  const card = page.getByRole('link', { name: 'Natural History Museum', exact: true })
+  await expect(card).toContainText('Sam')
+
+  // The diary's cards fit the screen.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+
+  // An exhibition has a name and a venue.
+  await page.goto('#/add?kind=exhibition')
+  await page.locator('#f-title').fill('Van Gogh')
+  await page.locator('#f-venue').fill('National Gallery')
+  await page.locator('#f-venue').press('Escape')
+  await page.getByRole('button', { name: 'Add to diary' }).click()
+
+  // Reopening the museum shows what was saved.
+  await card.click()
+  await expect(page.getByLabel('Favourite piece')).toHaveValue('The blue whale')
+  await expect(page.getByLabel('Notes')).toHaveValue('Go early')
+  await page.getByRole('button', { name: 'Close' }).click()
+
+  await page.goto('#/add')
+  await addShow(page, 'A Show Evening', 'Young Vic')
+  await expect(page.getByText(/2 visits/)).toBeVisible()
+
+  await page.goto('#/stats')
+  await expect(page.getByRole('heading', { name: /in the stalls/ })).toBeVisible()
+  await page.getByRole('radio', { name: 'Galleries & museums' }).click()
+  await expect(page.getByRole('heading', { name: /in the galleries/ })).toBeVisible()
+  await page.getByRole('radiogroup', { name: 'Stats section' }).getByRole('radio', { name: 'Venues' }).click()
+  await expect(page.getByRole('heading', { name: 'West End bingo' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Natural History Museum' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+})
+
+test('typing a museum’s name while logging a show switches to Museum', async ({ page }) => {
+  await page.goto('#/add')
+  await page.locator('#f-title').fill('Science Museum')
+  await page.locator('#f-title').blur()
+  await expect(page.getByRole('radiogroup', { name: 'What kind of outing' }).getByRole('radio', { name: 'Museum' })).toBeChecked()
+  // And back again: the show fields return.
+  await page.getByRole('radio', { name: 'Show', exact: true }).click()
+  await expect(page.locator('#f-venue')).toBeVisible()
 })

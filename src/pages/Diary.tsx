@@ -9,6 +9,7 @@ import { monthKey, monthLabel, normKey, plural } from '../lib/format'
 import { categoryColour } from '../lib/categories'
 import { byPerson, byVenue, summary, years } from '../lib/stats'
 import { formatAverage, isRated, ratingLabel, score } from '../lib/rating'
+import { countEntries, entryEmoji, isOuting, isShow } from '../lib/outings'
 import { closingSoon, dueToRate, tonight } from '../lib/plans'
 import { onThisDay } from '../lib/insights'
 import { daysUntil } from '../lib/format'
@@ -59,9 +60,19 @@ export function Diary() {
         (!fav || v.favourite) &&
         (!nq ||
           normKey(
-            [v.title, v.venue, v.notes, v.seat, ...v.people, v.format ?? '', ...(v.tags ?? []), v.cast ?? '', v.performer ?? '', v.tour ?? ''].join(
-              ' ',
-            ),
+            [
+              v.title,
+              v.venue,
+              v.notes,
+              v.seat,
+              ...v.people,
+              v.format ?? '',
+              ...(v.tags ?? []),
+              v.cast ?? '',
+              v.performer ?? '',
+              v.tour ?? '',
+              v.highlight ?? '',
+            ].join(' '),
           ).includes(nq)),
     )
   }, [visits, q, cat, year, venue, person, minRating, unrated, fav])
@@ -77,7 +88,8 @@ export function Diary() {
   }, [filtered])
 
   const thisYear = new Date().getFullYear()
-  const ytd = useMemo(() => summary(visits.filter((v) => v.year === thisYear)), [visits, thisYear])
+  const ytd = useMemo(() => summary(visits.filter((v) => v.year === thisYear && isShow(v))), [visits, thisYear])
+  const outingsThisYear = useMemo(() => visits.filter((v) => v.year === thisYear && isOuting(v)).length, [visits, thisYear])
   const anyFilter = !!(q || cat || year || venue || person || minRating || unrated || fav)
 
   const goal = settings.goals?.[thisYear]
@@ -97,7 +109,7 @@ export function Diary() {
           </div>
         }
       >
-        Every play, gig and stand-up set you see lives here. Rate it, remember who you went with, and watch the stats roll in.
+        Every play, gig, stand-up set, exhibition and museum you see lives here. Rate it, remember who you went with, and watch the stats roll in.
       </EmptyState>
     )
 
@@ -122,6 +134,9 @@ export function Diary() {
               <div className="h-full rounded-full bg-gold-300" style={{ width: `${Math.min(100, (ytd.count / goal) * 100)}%` }} />
             </div>
           ) : null}
+          {outingsThisYear > 0 && (
+            <p className="mt-1 text-xs text-pink-100">plus {plural(outingsThisYear, 'gallery or museum visit', 'gallery and museum visits')}</p>
+          )}
           {ytd.count > 0 && <p className="mt-1 text-xs font-semibold text-pink-100 underline-offset-2 group-hover:underline">Year in review →</p>}
         </div>
         <div className="flex gap-4 text-right sm:gap-6">
@@ -152,7 +167,7 @@ export function Diary() {
             type="search"
             value={q}
             onChange={(e) => set('q', e.target.value)}
-            placeholder="Search shows, venues, friends, notes…"
+            placeholder="Search titles, venues, friends, notes…"
             className="h-12 w-full bg-transparent outline-none placeholder:text-muted/70"
           />
         </label>
@@ -226,7 +241,7 @@ export function Diary() {
       {anyFilter && (
         <div className="mb-4 flex items-center justify-between text-sm text-muted">
           <span>
-            {plural(filtered.length, 'show')} found
+            {countEntries(filtered)} found
             {filtered.length > 0 && !unrated && <> · avg {formatAverage(summary(filtered).avgScore)}</>}
           </span>
           <button
@@ -239,7 +254,7 @@ export function Diary() {
       )}
 
       {groups.length === 0 ? (
-        <p className="py-16 text-center text-muted">No shows match. Try a different search?</p>
+        <p className="py-16 text-center text-muted">Nothing matches. Try a different search?</p>
       ) : (
         <div className="space-y-6">
           {groups.map((g) => (
@@ -254,9 +269,9 @@ export function Diary() {
                     monthLabel(g.key)
                   )}
                 </span>
-                <span className="text-sm text-muted">{plural(g.items.length, 'show')}</span>
+                <span className="text-sm text-muted">{countEntries(g.items)}</span>
               </h2>
-              <div className="grid gap-3 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {g.items.map((v) => (
                   <TicketCard key={v.id} visit={v} />
                 ))}
@@ -289,7 +304,9 @@ function UpNext() {
             <Star className="h-6 w-6" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold tracking-wider text-pink-600 uppercase dark:text-pink-300">Curtain down</span>
+            <span className="block text-xs font-semibold tracking-wider text-pink-600 uppercase dark:text-pink-300">
+              {isOuting(v) ? 'Back home?' : 'Curtain down'}
+            </span>
             <span className="block truncate font-display text-lg font-bold">How was {v.title}?</span>
           </span>
           <span className="btn-primary shrink-0">Rate it</span>
@@ -304,13 +321,13 @@ function UpNext() {
           <CalendarClock className="h-7 w-7 shrink-0 text-gold-600" aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-semibold tracking-wider text-gold-700 uppercase dark:text-gold-300">
-              {v.time === 'matinee' ? 'This afternoon' : 'Tonight'}
+              {isOuting(v) ? 'Today' : v.time === 'matinee' ? 'This afternoon' : 'Tonight'}
             </span>
             <span className="block truncate font-display text-lg font-bold">{v.title}</span>
             <span className="block truncate text-sm text-muted">{[v.venue, v.seat].filter(Boolean).join(' · ')}</span>
           </span>
           <span className="text-2xl" aria-hidden>
-            🎭
+            {entryEmoji(v.category)}
           </span>
         </Link>
       ))}
@@ -319,7 +336,7 @@ function UpNext() {
           <Hourglass className="h-6 w-6 shrink-0 text-pink-500" aria-hidden />
           <span className="min-w-0 flex-1 text-sm">
             <b>{closing[0].title}</b> closes in {plural(daysUntil(closing[0].closingDate!), 'day')}
-            {closing.length > 1 && <span className="text-muted">, plus {plural(closing.length - 1, 'other wishlist show')}</span>}
+            {closing.length > 1 && <span className="text-muted">, plus {plural(closing.length - 1, 'other')} on your wishlist</span>}
           </span>
           <span className="text-sm font-semibold text-pink-600 dark:text-pink-300">Wishlist →</span>
         </Link>

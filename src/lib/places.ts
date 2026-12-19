@@ -5,6 +5,7 @@
 import { byVenue, type Grouped } from './stats'
 import { normKey } from './format'
 import type { Visit } from './types'
+import { LONDON_OUTINGS } from './outings'
 
 export type LatLng = [lat: number, lng: number]
 
@@ -167,7 +168,9 @@ const AREAS: Record<string, LatLng> = {
   Kilburn: [51.5472, -0.1914],
 }
 
-const VENUE_INDEX = new Map(Object.entries(VENUES).map(([name, at]) => [normKey(name), at]))
+const VENUE_INDEX = new Map(
+  [...LONDON_OUTINGS.map((o) => [o.name, o.at] as const), ...Object.entries(VENUES)].map(([name, at]) => [normKey(name), at]),
+)
 const AREA_INDEX = Object.entries(AREAS).map(([name, at]) => [normKey(name), at] as const)
 
 export interface Place {

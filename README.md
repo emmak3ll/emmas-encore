@@ -13,6 +13,7 @@ A pink, mobile-first diary for Emma's theatre life in London. She can log every 
 - **Diary:** her shows as ticket-stub cards grouped by month, with search (titles, venues, friends, notes, tags, cast) and filters.
 - **Quick logging, one-handed:** big buttons throughout. The date defaults to **Tonight** (after midnight still counts as the night before), with _Last night_, _Pick date_ and _Just the year_ one tap away. Typing a known title **fills in the details automatically** (venue, category, format, running time, origin) from her own diary first, then a built-in list of London long-runners. A 10+ gets confetti.
 - **Different kinds of show:** each show has a category and an optional **format** (Musical, Play, Panto, Stand-up, Gig, Ballet…, or her own), **origin** (new writing, revival, transfer, Broadway import, fringe, preview, press night) and her own **tags**. The form shows the fields that suit the category: cast and _understudy on_ for theatre, comedian, tour and _work in progress_ for comedy, artist, support and setlist for music, and a _screening_ switch (NT Live, cinema, stream) so recordings can be counted apart.
+- **Exhibitions, galleries and museums:** chosen at the top of the form, with their own fields (artist or subject, favourite piece, free entry, time spent), types, posters and milestones, and about 50 London places suggested and mapped. They're counted apart from shows: the goal, show stats and year in review stay about shows, and Stats has a _Galleries & museums_ switch.
 - **Optional details:** price paid, face value, **how she got the ticket** (rush, lottery, TodayTix, day seat, comp…), seat, who she went with, running time, notes, and optional **part-scores** (story, music, performances, staging) under the overall rating.
 - **Plans:** a **Coming up** list for booked tickets (with upcoming spend) and a **Wishlist** with closing dates and a nudge two weeks before a show closes. _Booked it_ moves a wishlist show into Coming up.
 - **Calendar reminders:** _Add to my calendar_ puts a booked show into Google Calendar (curtain-up time, venue and seat), or into any other calendar as a file with an alert three hours before. _Remind me before it closes_ adds a reminder two weeks before a wishlist show closes.
@@ -36,7 +37,7 @@ A pink, mobile-first diary for Emma's theatre life in London. She can log every 
 
 Ratings run from 1 to 10 in half points (7.5), plus **10+**. A 10+ counts as 11 when sorting and averaging, so it always beats a 10, but it's always _shown_ as "10+".
 
-Categories are Theatre (which includes musicals), Comedy, Music, Dance, Opera and Other, and she can add her own. On import, words like "musical", "play", "stand-up", "gig" and "ballet" are matched to the right category.
+Categories are Theatre (which includes musicals), Comedy, Music, Dance, Opera and Other, and she can add her own. Exhibition, Gallery and Museum are always offered separately. On import, words like "musical", "play", "stand-up", "gig" and "ballet" are matched to the right category.
 
 ## Importing a spreadsheet
 

@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { Link } from 'react-router-dom'
 import { Heart, MapPin, Users, Armchair } from 'lucide-react'
 import type { Visit } from '../lib/types'
+import { normKey } from '../lib/format'
 import { whenLabel } from '../lib/when'
 import { categoryColour } from '../lib/categories'
 import { CategoryPill } from './CategoryPill'
@@ -49,7 +50,8 @@ export function TicketCard({ visit, showDate = true }: { visit: Visit; showDate?
             </h3>
             {visit.favourite && <Heart className="mt-1.5 h-4 w-4 shrink-0 fill-pink-500 text-pink-500" aria-label="Favourite" />}
           </div>
-          {visit.venue && (
+          {/* A museum or gallery visit is named after its venue, so it isn't written twice. */}
+          {visit.venue && normKey(visit.venue) !== normKey(visit.title) && (
             <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-muted">
               <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <span className="truncate">{visit.venue}</span>

@@ -32,7 +32,7 @@ export function ShowShare() {
   if (!v)
     return (
       <div className="py-20 text-center">
-        <p className="text-muted">That show isn’t in your diary.</p>
+        <p className="text-muted">That isn’t in your diary.</p>
         <Link to="/" className="btn-primary mt-6">
           Back to diary
         </Link>

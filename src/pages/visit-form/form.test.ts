@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chooseWhen, emptyForm, formFromVisit, toInput, toMoney, validate } from './form'
+import { chooseCategory, chooseWhen, emptyForm, formFromVisit, toInput, toMoney, validate } from './form'
 import { visit } from '../../test/fixtures'
 
 const EVENING = new Date('2026-12-08T21:00:00')
@@ -88,5 +88,31 @@ describe('show form', () => {
     const f = formFromVisit(v, 'booked', EVENING)
     expect(f).toMatchObject({ status: 'booked', when: 'date', pricePaid: '30', closingDate: '2027-01-31' })
     expect(f.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('saves a museum under its own name as the venue, without the theatre fields', () => {
+    const f = {
+      ...emptyForm('seen', { now: EVENING, category: 'Museum' }),
+      title: 'British Museum',
+      seat: 'K14',
+      origin: ['Revival'],
+      people: ['Sam'],
+      highlight: ' The Rosetta Stone ',
+      subScores: { story: 9, music: 3 },
+    }
+    const input = toInput(f, EVENING)
+    expect(input).toMatchObject({ venue: 'British Museum', time: null, seat: '', people: ['Sam'], highlight: 'The Rosetta Stone' })
+    expect(input.origin).toBeUndefined()
+    expect(input.subScores).toEqual({ story: 9 })
+    expect(validate({ ...f, title: '' })).toEqual({ title: 'Where did you go?' })
+    // Editing asks for the name once, so renaming it moves the venue too.
+    const v = visit({ ...input })
+    expect(formFromVisit(v, 'seen', EVENING).venue).toBe('')
+  })
+
+  it('switching kinds clears only what doesn’t fit', () => {
+    const show = { ...emptyForm('seen', { now: EVENING }), title: 'X', format: 'Musical', ticketSource: 'Rush', people: ['Sam'] }
+    expect(chooseCategory(show, 'Exhibition')).toMatchObject({ category: 'Exhibition', format: '', ticketSource: '', title: 'X', people: ['Sam'] })
+    expect(chooseCategory(show, 'Comedy').ticketSource).toBe('Rush')
   })
 })

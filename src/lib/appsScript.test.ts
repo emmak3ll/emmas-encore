@@ -312,6 +312,36 @@ describe('Google Sheet sync (apps-script/Code.gs)', () => {
     expect(sheet.sync(app)[0].cast).toBe('')
   })
 
+  it('keeps a museum’s favourite piece before the sheet has a column for it, then fills the column in', () => {
+    // The script as it was before galleries and museums: every column but "Favourite piece".
+    const before = HEADER.filter((h) => h !== 'Favourite piece')
+    const sheet = new FakeSheet(before)
+    const v = visit({
+      id: 'm',
+      title: 'British Museum',
+      venue: 'British Museum',
+      category: 'Museum',
+      format: 'History',
+      time: null,
+      people: ['Sam'],
+      pricePaid: 0,
+      ticketSource: 'Free entry',
+      highlight: 'The Rosetta Stone',
+    })
+    let app = sheet.sync([v])
+    expect(app[0]).toEqual(v)
+    sheet.cell(0, 'rating', '9', '2026-05-30T10:00:00.000Z')
+    app = sheet.sync(app)
+    expect(app[0]).toMatchObject({ rating: 9, highlight: 'The Rosetta Stone' })
+
+    sheet.addColumns(['Favourite piece'])
+    app = sheet.sync(app)
+    expect(app[0]).toMatchObject({ rating: 9, highlight: 'The Rosetta Stone' })
+    expect(sheet.get(0, 'highlight')).toBe('The Rosetta Stone')
+    sheet.cell(0, 'highlight', 'The Lewis Chessmen', '2026-06-02T10:00:00.000Z')
+    expect(sheet.sync(app)[0].highlight).toBe('The Lewis Chessmen')
+  })
+
   it('treats a column she deleted as unknown, not as emptied', () => {
     const sheet = new FakeSheet()
     const v = visit({ id: 'a', seat: 'K14', cast: 'Someone' })

@@ -2,9 +2,10 @@
  * The show form's logic, kept free of React so it can be tested: the form's starting state, checking it,
  * and turning it into a show to save.
  */
-import type { SubScores, TimeOfDay, Visit, VisitInput, VisitStatus } from '../../lib/types'
-import { fieldsFor } from '../../lib/kinds'
-import { showDayISO, todayISO } from '../../lib/format'
+import type { SubScoreKey, SubScores, TimeOfDay, Visit, VisitInput, VisitStatus } from '../../lib/types'
+import { fieldsFor, formatsFor, subScoresFor, ticketsFor } from '../../lib/kinds'
+import { isOuting, isPlace, OUTING_WORDS, outingKind } from '../../lib/outings'
+import { normKey, showDayISO, todayISO } from '../../lib/format'
 
 export type When = 'tonight' | 'lastnight' | 'date' | 'year'
 
@@ -41,6 +42,7 @@ export interface FormState {
   understudy: boolean
   wip: boolean
   recorded: boolean
+  highlight: string
 }
 
 export type FormErrors = Partial<Record<'title' | 'date' | 'year' | 'category' | 'pricePaid' | 'priceRetail' | 'runtime', string>>
@@ -91,6 +93,7 @@ export function emptyForm(status: VisitStatus, { title = '', category = 'Theatre
     understudy: false,
     wip: false,
     recorded: false,
+    highlight: '',
   }
 }
 
@@ -101,6 +104,8 @@ export function formFromVisit(v: Visit, status: VisitStatus, now = new Date()): 
     ...emptyForm(status, { now }),
     ...v,
     status,
+    // A gallery or museum visit is named after its venue, so the form asks for the name once.
+    venue: isPlace(v.category) && normKey(v.venue) === normKey(v.title) ? '' : v.venue,
     format: v.format ?? '',
     when: !date
       ? status === 'seen'
@@ -129,12 +134,23 @@ export function formFromVisit(v: Visit, status: VisitStatus, now = new Date()): 
     understudy: !!v.understudy,
     wip: !!v.wip,
     recorded: !!v.recorded,
+    highlight: v.highlight ?? '',
   }
 }
 
 /** Whether a saved show has any of the details tucked under "More details", so the form opens them. */
 export const hasMoreDetails = (v: Visit) =>
-  !!(v.pricePaid != null || v.priceRetail != null || v.seat || v.people.length || v.notes || v.tags?.length || v.ticketSource)
+  !!(
+    v.pricePaid != null ||
+    v.priceRetail != null ||
+    v.seat ||
+    v.people.length ||
+    v.notes ||
+    v.tags?.length ||
+    v.ticketSource ||
+    v.highlight ||
+    (v.performer && isOuting(v))
+  )
 
 /** Changes to the form when "Tonight", "Last night", "Pick date" or "Just the year" is chosen. */
 export function chooseWhen(s: FormState, w: When, now = new Date()): FormState {
@@ -147,12 +163,21 @@ export function chooseWhen(s: FormState, w: When, now = new Date()): FormState {
   }
 }
 
+/** Changes to the form when the category is chosen. A format or way in that doesn't exist for the new one is cleared. */
+export const chooseCategory = (s: FormState, category: string): FormState => ({
+  ...s,
+  category,
+  format: formatsFor(category).includes(s.format) ? s.format : '',
+  ticketSource: !!outingKind(category) === !!outingKind(s.category) || ticketsFor(category).includes(s.ticketSource) ? s.ticketSource : '',
+})
+
 /** What's wrong with the form, in her words. Empty when it can be saved. */
 export function validate(f: FormState): FormErrors {
   const errs: FormErrors = {}
   const seen = f.status === 'seen'
   const wish = f.status === 'wishlist'
-  if (!f.title.trim()) errs.title = 'What did you see?'
+  const outing = outingKind(f.category)
+  if (!f.title.trim()) errs.title = outing ? OUTING_WORDS[outing].missing : 'What did you see?'
   const year = Number(f.year)
   const dated = !wish && f.when !== 'year'
   if (f.status === 'booked' && !f.date) errs.date = 'When is it?'
@@ -175,29 +200,33 @@ export function toInput(f: FormState, now = new Date()): VisitInput {
   const dated = !wish && f.when !== 'year'
   const date = dated ? f.date : null
   const kind = fieldsFor(f.category)
+  const outing = outingKind(f.category)
+  // Part-scores given before switching from a show to a museum (music, performances) don't apply.
+  const fits = new Set(subScoresFor(f.category).map((s) => s.key))
+  const subScores = outing ? Object.fromEntries(Object.entries(f.subScores).filter(([k]) => fits.has(k as SubScoreKey))) : f.subScores
   return {
     title: f.title.trim(),
-    venue: f.venue.trim(),
+    venue: f.venue.trim() || (isPlace(f.category) ? f.title.trim() : ''),
     category: f.category.trim(),
     year: date ? Number(date.slice(0, 4)) : wish ? now.getFullYear() : Number(f.year),
     date,
-    time: wish ? null : f.time,
+    time: wish || outing ? null : f.time,
     rating: seen ? (f.tenPlus ? 10 : f.rating) : null,
     tenPlus: seen && f.tenPlus,
     pricePaid: toMoney(f.pricePaid),
     priceRetail: toMoney(f.priceRetail),
-    seat: f.seat.trim(),
+    seat: outing ? '' : f.seat.trim(),
     people: f.people,
     notes: f.notes.trim(),
     favourite: seen && f.favourite,
     status: seen ? undefined : f.status,
-    closingDate: wish && f.closingDate ? f.closingDate : undefined,
+    closingDate: wish && f.closingDate && !isPlace(f.category) ? f.closingDate : undefined,
     format: f.format.trim() || undefined,
-    origin: f.origin.length ? f.origin : undefined,
+    origin: f.origin.length && !outing ? f.origin : undefined,
     tags: f.tags.length ? f.tags : undefined,
     ticketSource: f.ticketSource || undefined,
     runtime: f.runtime ? Number(f.runtime) : null,
-    subScores: seen && Object.keys(f.subScores).length ? f.subScores : undefined,
+    subScores: seen && Object.keys(subScores).length ? subScores : undefined,
     ...Object.fromEntries(kind.text.map(({ key }) => [key, f[key].trim() || undefined])),
     ...Object.fromEntries(kind.toggles.map(({ key }) => [key, f[key] || undefined])),
   }

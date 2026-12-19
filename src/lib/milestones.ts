@@ -1,6 +1,7 @@
 import type { Visit } from './types'
 import { normKey } from './format'
 import { chronological } from './insights'
+import { isOuting, isShow } from './outings'
 import { NT_STAGES, sameVenue, WEST_END_THEATRES } from './venues'
 
 export interface Milestone {
@@ -26,13 +27,20 @@ const COUNTS: [number, string, string][] = [
   [500, 'Living legend', '🦄'],
 ]
 
+const OUTING_COUNTS: [number, string, string][] = [
+  [1, 'Culture vulture', '🖼️'],
+  [10, 'Friend of the gallery', '🎨'],
+  [25, 'Curator', '🏺'],
+  [50, 'Permanent collection', '🏛️'],
+]
+
 /**
  * Every milestone, unlocked or not, worked out from the whole diary. A milestone's `at` is the show that
  * tipped it over, so it can say when it happened. Superfan milestones are added for each show or
- * performer she's seen three or more times.
+ * performer she's seen three or more times. Galleries, museums and exhibitions have milestones of their own.
  */
 export function milestones(all: Visit[]): Milestone[] {
-  const vs = chronological(all)
+  const vs = chronological(all.filter(isShow))
   const out: Milestone[] = []
   const nth = (n: number) => vs[n - 1] ?? null
 
@@ -153,6 +161,38 @@ export function milestones(all: Visit[]): Milestone[] {
   for (const [k, f] of fans)
     if (f.vs.length >= 3)
       out.push({ id: `superfan:${k}`, title: `${f.name} superfan`, emoji: '💖', detail: `Seen ${f.vs.length} times`, at: f.vs[2] })
+
+  const outings = chronological(all.filter(isOuting))
+  for (const [n, title, emoji] of OUTING_COUNTS)
+    out.push({
+      id: `outings-${n}`,
+      title,
+      emoji,
+      detail: n === 1 ? 'Your first gallery, museum or exhibition' : `${n} galleries, museums and exhibitions`,
+      at: outings[n - 1] ?? null,
+      progress: [Math.min(outings.length, n), n],
+    })
+  out.push({
+    id: 'outing-ten-plus',
+    title: 'Masterpiece',
+    emoji: '🌻',
+    detail: 'A 10+ at a gallery or museum',
+    at: outings.find((v) => v.tenPlus) ?? null,
+  })
+  const places = new Set<string>()
+  let tenth: Visit | null = null
+  for (const v of outings) {
+    if (normKey(v.venue)) places.add(normKey(v.venue))
+    if (!tenth && places.size >= 10) tenth = v
+  }
+  out.push({
+    id: 'outing-places-10',
+    title: 'Grand tour',
+    emoji: '🗿',
+    detail: '10 different galleries and museums',
+    at: tenth,
+    progress: [Math.min(places.size, 10), 10],
+  })
 
   return out
 }

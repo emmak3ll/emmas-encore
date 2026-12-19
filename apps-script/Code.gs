@@ -12,7 +12,7 @@
  * That keeps the same sync link. (A *new deployment* would give a new link, and every device would need it.)
  *
  * How two-way editing works:
- *   - The "Shows" tab has one row per show, and a column for everything the app records about it.
+ *   - The "Shows" tab has one row per show, exhibition, gallery or museum visit (the Category says which), and a column for everything the app records about it.
  *     The app and the sheet can both change it.
  *   - The "Settings" tab holds her name, her categories and her yearly goals. Also editable on both sides.
  *   - A hidden "_sync" tab remembers every show as it was after the last sync. When the app syncs, any row
@@ -32,9 +32,9 @@ var SETTINGS = 'Settings'
 var META = '_sync'
 var PASSWORD_KEY = 'PASSWORD'
 
-var CATEGORIES = ['Theatre', 'Comedy', 'Music', 'Dance', 'Opera', 'Other']
-var FORMATS = ['Musical', 'Play', 'Panto', 'Immersive', 'Cabaret', 'Improv', 'Stand-up', 'Comedy night', 'Sketch', 'Live podcast', 'Gig', 'Festival', 'Orchestral', 'Jazz', 'Ballet', 'Contemporary', 'Opera']
-var TICKET_SOURCES = ['Full price', 'Rush', 'Lottery', 'TodayTix', 'Day seat', 'Discount', 'Members', 'Comp', 'Resale']
+var CATEGORIES = ['Theatre', 'Comedy', 'Music', 'Dance', 'Opera', 'Exhibition', 'Gallery', 'Museum', 'Other']
+var FORMATS = ['Musical', 'Play', 'Panto', 'Immersive', 'Cabaret', 'Improv', 'Stand-up', 'Comedy night', 'Sketch', 'Live podcast', 'Gig', 'Festival', 'Orchestral', 'Jazz', 'Ballet', 'Contemporary', 'Opera', 'Art', 'Modern art', 'Photography', 'Sculpture', 'Fashion', 'Design', 'History', 'Natural history', 'Science', 'Transport', 'Historic house']
+var TICKET_SOURCES = ['Full price', 'Rush', 'Lottery', 'TodayTix', 'Day seat', 'Discount', 'Members', 'Comp', 'Resale', 'Free entry', 'Art Pass']
 /** Status as stored in the app → as shown in the sheet. A blank status cell means Seen. */
 var STATUS_LABELS = { seen: 'Seen', booked: 'Coming up', wishlist: 'Wishlist' }
 var RATINGS = ['10+', '10', '9.5', '9', '8.5', '8', '7.5', '7', '6.5', '6', '5.5', '5', '4.5', '4', '3.5', '3', '2.5', '2', '1.5', '1']
@@ -76,6 +76,7 @@ var COLUMNS = [
   { key: 'setlist', header: 'Setlist', type: 'text', optional: true, width: 200, format: '@', wrap: true },
   { key: 'wip', header: 'Work in progress', type: 'bool', optional: true, width: 120 },
   { key: 'recorded', header: 'Screening', type: 'bool', optional: true, width: 90 },
+  { key: 'highlight', header: 'Favourite piece', type: 'text', optional: true, width: 180, format: '@' },
   { key: 'runtime', header: 'Running time (mins)', type: 'number', optional: true, width: 130, format: '0' },
   { key: 'subScores.story', header: 'Story score', type: 'score', optional: true, width: 90, format: '0.0' },
   { key: 'subScores.music', header: 'Music score', type: 'score', optional: true, width: 90, format: '0.0' },
